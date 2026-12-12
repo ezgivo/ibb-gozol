@@ -13,8 +13,15 @@ export type SpeakerDeps = {
 
 export function createSpeaker(deps: SpeakerDeps, timeoutMs = TTS_TIMEOUT_MS) {
   let current: AbortController | undefined;
+  let stops = 0;
 
-  const stop = (): void => current?.abort();
+  const stop = (): void => {
+    stops++;
+    current?.abort();
+  };
+
+  /** Take before any waiting: `speak` then stays silent if `stop` was called in between. */
+  const ticket = (): number => stops;
 
   async function fetchInTime(text: string, signal: AbortSignal): Promise<ArrayBuffer> {
     const request = new AbortController();
@@ -30,8 +37,9 @@ export function createSpeaker(deps: SpeakerDeps, timeoutMs = TTS_TIMEOUT_MS) {
   }
 
   /** Speaks once and resolves when the speech ends; a newer call or `stop` cuts it off. */
-  async function speak(text: string, { systemVoice = false } = {}): Promise<void> {
-    stop();
+  async function speak(text: string, { systemVoice = false, since = stops } = {}): Promise<void> {
+    if (since !== stops) return;
+    current?.abort();
     const controller = new AbortController();
     current = controller;
     const { signal } = controller;
@@ -47,5 +55,5 @@ export function createSpeaker(deps: SpeakerDeps, timeoutMs = TTS_TIMEOUT_MS) {
     if (!signal.aborted) await deps.speakSystem(text, signal);
   }
 
-  return { speak, stop };
+  return { speak, stop, ticket };
 }

@@ -20,9 +20,9 @@ export function onScreenReaderChange(listener: (on: boolean) => void): () => voi
   return () => subscription.remove();
 }
 
-/** VoiceOver announcement, queued behind what VoiceOver is already saying. */
-export function announce(text: string): void {
-  AccessibilityInfo.announceForAccessibilityWithOptions(text, { queue: true });
+/** VoiceOver announcement, queued behind what VoiceOver is already saying unless `cut`. */
+export function announce(text: string, { cut = false } = {}): void {
+  AccessibilityInfo.announceForAccessibilityWithOptions(text, { queue: !cut });
 }
 
 /** Runs `begin` and resolves when it calls `done`, when `signal` aborts or after `limitMs`. */
@@ -108,10 +108,11 @@ const speaker = createSpeaker({ fetchAudio: tts, playAudio, speakSystem });
 /**
  * Speaks once (K8): VoiceOver announcement when it is on, otherwise the natural voice (G27) or,
  * without it, the iOS one. `systemVoice` skips the natural voice, so the audio session is untouched.
- * Resolves when the speech ends or is stopped.
+ * Resolves when the speech ends or is stopped. `cut` ends the VoiceOver announcement in progress.
  */
-export async function say(text: string, options?: { systemVoice?: boolean }): Promise<void> {
-  if (!(await isScreenReaderOn())) return speaker.speak(text, options);
+export async function say(text: string, options: { systemVoice?: boolean; cut?: boolean } = {}): Promise<void> {
+  const since = speaker.ticket();
+  if (!(await isScreenReaderOn())) return speaker.speak(text, { systemVoice: options.systemVoice, since });
 
   return new Promise((resolve) => {
     const done = () => {
@@ -123,7 +124,7 @@ export async function say(text: string, options?: { systemVoice?: boolean }): Pr
     const subscription = AccessibilityInfo.addEventListener('announcementFinished', (event) => {
       if (event.announcement === text) done();
     });
-    announce(text);
+    announce(text, { cut: options.cut });
   });
 }
 

@@ -153,7 +153,8 @@ export default function Assist() {
     },
   });
 
-  const listenNow = async (id: number) => {
+  /** `cut`: the user cut in while the assistant was speaking. */
+  const listenNow = async (id: number, cut = false) => {
     const statuses = await getStatuses();
     if (id !== runRef.current) return;
     if (!canListen(statuses)) {
@@ -164,7 +165,7 @@ export default function Assist() {
     }
     if (dispatch('listen') !== 'listening') return;
     // The announcement must end first, or the microphone would hear it.
-    if (await isScreenReaderOn()) await say(STATUS.listening);
+    if (await isScreenReaderOn()) await say(STATUS.listening, { cut });
     if (id !== runRef.current) return;
     // Before the recording starts: iOS mutes haptics while the microphone is on.
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
@@ -321,6 +322,7 @@ export default function Assist() {
     // While thinking the answer is on its way. While listening, KONUŞ starts listening afresh,
     // so a recognizer that hangs can never lock the conversation.
     if (phaseRef.current === 'thinking') return;
+    const cut = phaseRef.current === 'speaking';
     interrupt();
     if (!sessionRef.current) {
       if (cameraReady) turn();
@@ -328,7 +330,7 @@ export default function Assist() {
     }
     const id = runRef.current;
     const statuses = await getStatuses();
-    if (canListen(statuses)) listenNow(id);
+    if (canListen(statuses)) listenNow(id, cut);
     else speak(id, [deniedMessage(statuses) ?? 'Sesini duyamıyorum: mikrofon izni gerekli.']);
   };
 
