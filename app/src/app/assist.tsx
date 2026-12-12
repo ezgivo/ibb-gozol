@@ -195,7 +195,9 @@ export default function Assist() {
   };
 
   const talk = async () => {
-    if (phaseRef.current === 'thinking' || phaseRef.current === 'listening') return;
+    // While thinking the answer is on its way. While listening, KONUŞ starts listening afresh,
+    // so a recognizer that hangs can never lock the conversation.
+    if (phaseRef.current === 'thinking') return;
     interrupt();
     if (!sessionRef.current) {
       if (cameraReady) turn();
