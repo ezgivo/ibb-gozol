@@ -1,4 +1,4 @@
-import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
+import { createAudioPlayer, setAudioModeAsync, type AudioPlayer, type AudioSource } from 'expo-audio';
 import { File, Paths } from 'expo-file-system';
 import { router } from 'expo-router';
 import * as Speech from 'expo-speech';
@@ -56,6 +56,42 @@ function untilDone(
 let player: AudioPlayer | undefined;
 let audioFiles = 0;
 
+/** Plays on the shared player until it ends or `signal` aborts. Leaves the audio mode as it is. */
+async function playSource(source: AudioSource, limitMs: number, signal: AbortSignal, onStart?: () => void): Promise<void> {
+  if (signal.aborted) return;
+  const active = (player ??= createAudioPlayer(null, { keepAudioSessionActive: true }));
+  await untilDone(signal, limitMs, (done) => {
+    let started = false;
+    const subscription = active.addListener('playbackStatusUpdate', (status) => {
+      if (status.playing && !started) {
+        started = true;
+        onStart?.();
+      }
+      if (status.error) done(new Error(status.error));
+      else if (status.didJustFinish) done();
+    });
+    active.replace(source);
+    active.play();
+    // Nothing was heard: let the iOS voice say it instead.
+    const stuck = setTimeout(() => {
+      if (!active.playing && active.currentTime === 0) done(new Error('Ses çalınamadı.'));
+    }, TTS_TIMEOUT_MS);
+    return () => {
+      clearTimeout(stuck);
+      subscription.remove();
+      active.pause();
+    };
+  });
+}
+
+/**
+ * The packaged "İBB destek aranıyor" (G39). No setAudioModeAsync here: during a call LiveKit owns
+ * the audio session and the output route.
+ */
+export function playCallAnnouncement(signal: AbortSignal): Promise<void> {
+  return playSource(require('../../assets/sounds/ibb-araniyor.mp3'), 6000, signal);
+}
+
 async function playAudio(audio: ArrayBuffer, text: string, signal: AbortSignal, onStart?: () => void): Promise<void> {
   const file = new File(Paths.cache, `tts-${++audioFiles}.mp3`);
   try {
@@ -63,30 +99,7 @@ async function playAudio(audio: ArrayBuffer, text: string, signal: AbortSignal, 
     await file.write(new Uint8Array(audio));
     // playAndRecord keeps the microphone usable; not through the earpiece means the speaker.
     await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true, shouldRouteThroughEarpiece: false });
-    if (signal.aborted) return;
-    const active = (player ??= createAudioPlayer(null, { keepAudioSessionActive: true }));
-    await untilDone(signal, speechTimeoutMs(text), (done) => {
-      let started = false;
-      const subscription = active.addListener('playbackStatusUpdate', (status) => {
-        if (status.playing && !started) {
-          started = true;
-          onStart?.();
-        }
-        if (status.error) done(new Error(status.error));
-        else if (status.didJustFinish) done();
-      });
-      active.replace(file.uri);
-      active.play();
-      // Nothing was heard: let the iOS voice say it instead.
-      const stuck = setTimeout(() => {
-        if (!active.playing && active.currentTime === 0) done(new Error('Ses çalınamadı.'));
-      }, TTS_TIMEOUT_MS);
-      return () => {
-        clearTimeout(stuck);
-        subscription.remove();
-        active.pause();
-      };
-    });
+    await playSource(file.uri, speechTimeoutMs(text), signal, onStart);
   } finally {
     // The audio can repeat what the camera saw: it is not kept (G13).
     try {
