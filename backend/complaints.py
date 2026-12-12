@@ -55,12 +55,12 @@ def _ai_draft(session: Session, frames: list[bytes]) -> ComplaintDraft | None:
 
 
 def make_draft(session: Session) -> ComplaintDraft:
-    frames = list(session.frames)
+    first, frames = session.first_frame, list(session.frames)
     draft = None if assist.settings.ai_mock else _ai_draft(session, frames)
     draft = draft or _fallback_draft(session)
-    return draft.model_copy(
-        update={"ozet": _first_sentences(draft.ozet), "kare_idleri": pick_frames(draft.kare_idleri, len(frames))}
-    )
+    # Dönen numaralar kalıcıdır: araya yeni kare girse de aynı fotoğrafı gösterir.
+    ids = [first + i for i in pick_frames(draft.kare_idleri, len(frames))]
+    return draft.model_copy(update={"ozet": _first_sentences(draft.ozet), "kare_idleri": ids})
 
 
 # (kaç saat önce, başlık, kategori, ekip, açıklama, lat, lng, adres, durum)
@@ -90,6 +90,7 @@ class ComplaintStore:
     def __init__(self) -> None:
         self._items: dict[int, Complaint] = {}
         self._next_id = FIRST_ID
+        self._keys: dict[tuple[str, ...], int] = {}
         self._lock = threading.RLock()
 
     def create(
@@ -104,8 +105,12 @@ class ComplaintStore:
         photos: list[bytes] | None = None,
         ornek: bool = False,
         created_at: datetime | None = None,
+        key: tuple[str, ...] | None = None,
     ) -> Complaint:
+        """Aynı key ile yinelenen istek (zaman aşımı sonrası tekrar) ilk kaydı döner."""
         with self._lock:
+            if key in self._keys:
+                return self._items[self._keys[key]]
             created_at = created_at or datetime.now(UTC)
             item = Complaint(
                 id=self._next_id,
@@ -122,6 +127,8 @@ class ComplaintStore:
                 history=[HistoryEntry(durum="bekliyor", zaman=created_at)],
             )
             self._items[item.id] = item
+            if key:
+                self._keys[key] = item.id
             self._next_id += 1
             return item
 

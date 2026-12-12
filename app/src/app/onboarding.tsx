@@ -4,7 +4,7 @@ import { AppState, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BigButton } from '../components/BigButton';
-import { say, stopSpeaking, useEscapeBack } from '../lib/a11y';
+import { focusFirst, say, stopSpeaking, useEscapeBack } from '../lib/a11y';
 import {
   deniedMessage,
   getStatuses,
@@ -15,6 +15,7 @@ import {
   type Statuses,
 } from '../lib/permissions';
 import { setOnboarded } from '../lib/storage';
+import type { ViewRef } from '../lib/view-ref';
 import { BUTTON_RADIUS, colors, fonts, INSET } from '../theme';
 
 const STATUS_TEXT: Record<PermissionStatus, string> = {
@@ -29,6 +30,9 @@ export default function Onboarding() {
   const [statuses, setStatuses] = useState<Statuses | null>(null);
   const [asked, setAsked] = useState(false);
   const busy = useRef(false);
+  const continueRef = useRef<ViewRef>(null);
+
+  useEffect(() => focusFirst(continueRef), []);
 
   const message = statuses ? deniedMessage(statuses) : null;
 
@@ -105,6 +109,7 @@ export default function Onboarding() {
         />
       ) : null}
       <BigButton
+        ref={continueRef}
         title="DEVAM"
         accessibilityLabel="Devam"
         accessibilityHint={asked ? 'Ana ekrana geçer.' : 'İzinleri sırayla sorar.'}

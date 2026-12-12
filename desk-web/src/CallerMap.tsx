@@ -1,6 +1,8 @@
 import 'leaflet/dist/leaflet.css'
 import { useEffect } from 'react'
-import { Circle, CircleMarker, MapContainer, TileLayer, useMap } from 'react-leaflet'
+import {
+  AttributionControl, Circle, CircleMarker, MapContainer, TileLayer, useMap, ZoomControl,
+} from 'react-leaflet'
 import type { Konum } from './api.ts'
 
 function Recenter({ lat, lng }: { lat: number; lng: number }) {
@@ -16,7 +18,10 @@ export default function CallerMap({ konum, label }: { konum: Konum | null; label
   const center: [number, number] = [konum.lat, konum.lng]
   return (
     <div className="map" role="group" aria-label={`${label} haritada`}>
-      <MapContainer center={center} zoom={16} scrollWheelZoom={false}>
+      <MapContainer center={center} zoom={16} scrollWheelZoom={false} zoomControl={false} attributionControl={false}>
+        {/* Leaflet'in varsayılan düğme adları İngilizce. */}
+        <ZoomControl zoomInTitle="Yakınlaştır" zoomOutTitle="Uzaklaştır" />
+        <AttributionControl prefix={false} />
         <TileLayer
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> katkıcıları'

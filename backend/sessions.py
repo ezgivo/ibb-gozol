@@ -16,6 +16,7 @@ class Session:
     last_seen: float
     turns: list[dict[str, str]] = field(default_factory=list)  # {"rol": "user"|"assistant", "metin": ...}
     frames: list[bytes] = field(default_factory=list)
+    first_frame: int = 0  # frames[0]'ın oturum içindeki sıra numarası
 
 
 class SessionStore:
@@ -48,7 +49,9 @@ class SessionStore:
         with self._lock:
             if session := self.get(session_id):
                 session.frames.append(frame)
-                del session.frames[:-MAX_FRAMES]
+                extra = max(len(session.frames) - MAX_FRAMES, 0)
+                del session.frames[:extra]
+                session.first_frame += extra
 
     def delete(self, session_id: str) -> None:
         with self._lock:

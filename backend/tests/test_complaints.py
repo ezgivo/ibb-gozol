@@ -23,6 +23,7 @@ def reset(monkeypatch):
     monkeypatch.setattr(complaints, "store", complaints.ComplaintStore())
     complaints.store.seed_demo()
     main._hits.clear()
+    auth._failures.clear()
 
 
 def session(*frames: bytes) -> str:
@@ -136,3 +137,35 @@ def test_ai_draft(monkeypatch):
     assert calls[0]["output_format"] is ComplaintDraft
     images = [c for c in calls[0]["messages"][0]["content"] if c["type"] == "image"]
     assert [base64.b64decode(c["source"]["data"]) for c in images] == frames
+
+
+def test_retry_does_not_file_twice():
+    session_id = session()
+    assert create(session_id) == create(session_id)
+    assert len(client.get("/desk/complaints", headers=PIN).json()) == 7
+
+
+def test_frame_ids_survive_new_frames():
+    frames = [JPEG + bytes([i]) for i in range(6)]
+    session_id = session(*frames)
+    draft = client.post("/complaints/draft", json={"session_id": session_id}).json()
+    client.post(f"/assist/{session_id}/ask", files={"image": ("a.jpg", JPEG + b"new")}, data={"soru": "Başka?"})
+    client.post("/complaints", json={**draft, "session_id": session_id})
+    photo = client.get("/desk/complaints/1046/photos/0", headers=PIN)
+    assert photo.content == frames[draft["kare_idleri"][0]]
+
+
+def test_pin_brute_force_is_limited():
+    wrong = {"X-Desk-Pin": "0000"}
+    for _ in range(auth.PIN_FAILURES):
+        assert client.get("/desk/complaints", headers=wrong).status_code == 401
+    assert client.get("/desk/complaints", headers=PIN).status_code == 429
+    other = {**PIN, "CF-Connecting-IP": "203.0.113.9"}
+    assert client.get("/desk/complaints", headers=other).status_code == 200
+
+
+def test_rate_limit_ignores_forwarded_for():
+    for i in range(main.RATE_LIMIT):
+        client.post("/complaints/draft", json={"session_id": "yok"}, headers={"X-Forwarded-For": f"10.0.0.{i}"})
+    response = client.post("/complaints/draft", json={"session_id": "yok"}, headers={"X-Forwarded-For": "10.9.9.9"})
+    assert response.status_code == 429

@@ -24,6 +24,8 @@ const STATUS: Record<Phase, string> = {
 };
 const MOCK_MESSAGE = 'Deneme modu açık: yanıtlar örnektir, gerçek görüntüye bakılmıyor.';
 
+const NO_LISTEN_MESSAGE = 'Sesli dinleme kapalı: mikrofon ve konuşma tanıma iznini ayarlardan aç.';
+
 // Mock mode is announced once per app run.
 let mockAnnounced = false;
 
@@ -47,6 +49,7 @@ export default function Assist() {
   const sessionRef = useRef<string | null>(null);
   const oneriRef = useRef<Oneri | null>(null);
   const opened = useRef(false);
+  const micTold = useRef(false);
 
   const dispatch = (event: PhaseEvent): Phase => {
     const next = nextPhase(phaseRef.current, event);
@@ -91,7 +94,14 @@ export default function Assist() {
   });
 
   const listenNow = async (id: number) => {
-    if (!canListen(await getStatuses()) || id !== runRef.current) return;
+    const statuses = await getStatuses();
+    if (id !== runRef.current) return;
+    if (!canListen(statuses)) {
+      // Say once why it is not listening; KONUŞ repeats it.
+      if (!micTold.current) speak(id, [NO_LISTEN_MESSAGE]);
+      micTold.current = true;
+      return;
+    }
     if (dispatch('listen') !== 'listening') return;
     // The announcement must end first, or the microphone would hear it.
     if (await isScreenReaderOn()) await say(STATUS.listening);

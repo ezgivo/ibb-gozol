@@ -92,7 +92,12 @@ export default function Complaint() {
   const ask = async (lines: string[]) => {
     if (!(await speak(lines))) return;
     const id = speech.current;
-    if (!canListen(await getStatuses()) || id !== speech.current) return;
+    const statuses = await getStatuses();
+    if (id !== speech.current) return;
+    if (!canListen(statuses)) {
+      await say("Sesle yanıt kapalı. Göndermek için Gönder'e dokun.");
+      return;
+    }
     // The announcement must end first, or the microphone would hear it.
     if (await isScreenReaderOn()) await say('Dinliyorum…');
     if (id !== speech.current || AppState.currentState !== 'active') return;

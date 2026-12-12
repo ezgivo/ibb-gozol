@@ -79,7 +79,7 @@ export async function apiBlob(path: string): Promise<Blob> {
   return (await request(path, 'GET')).blob()
 }
 
-export const errorText = (error: unknown) => (error instanceof Error ? error.message : 'Bilinmeyen hata.')
+export const errorText = (error: unknown) => (error instanceof ApiError ? error.message : 'Beklenmeyen bir hata oluştu.')
 
 /** path'i 3 saniyede bir yeniler; refresh() yoldaki eski yanıtı atıp hemen yeniden ister. */
 export function usePoll<T>(path: string, onUnauthorized: () => void) {

@@ -10,7 +10,8 @@
       "supportsTablet": true,
       "bundleIdentifier": "com.ezgialcicek.gozol",
       "infoPlist": {
-        "CFBundleDevelopmentRegion": "tr"
+        "CFBundleDevelopmentRegion": "tr",
+        "NSLocalNetworkUsageDescription": "GözOl, geliştirme sırasında yerel ağdaki bilgisayara bağlanır."
       }
     },
     "android": {

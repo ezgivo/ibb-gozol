@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 
 type Props = { question: string; yes: string; no: string; onYes: () => void; onNo: () => void }
 
@@ -6,8 +6,11 @@ type Props = { question: string; yes: string; no: string; onYes: () => void; onN
 export default function Confirm({ question, yes, no, onYes, onNo }: Props) {
   const ref = useRef<HTMLDialogElement>(null)
 
-  useEffect(() => {
-    if (!ref.current?.open) ref.current?.showModal()
+  useLayoutEffect(() => {
+    const dialog = ref.current
+    if (!dialog?.open) dialog?.showModal()
+    // Kapatmak odağı pencereyi açan düğmeye geri verir.
+    return () => dialog?.close()
   }, [])
 
   return (

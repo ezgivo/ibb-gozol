@@ -152,7 +152,7 @@ export default function CallPanel({ onUnauthorized, onWaiting }: Props) {
             </>
           ) : (
             <LiveKitRoom key={active.id} serverUrl={active.livekit_url} token={active.token} connect audio video={false}
-              onError={(e) => setError(`Görüntülü bağlantı hatası: ${e.message}`)}
+              onError={() => setError('Görüntülü bağlantı kurulamadı.')}
               onMediaDeviceFailure={() => setError('Mikrofona erişilemedi. Tarayıcı iznini kontrol edin.')}>
               <div className="row spread">
                 <h2>Görüntülü görüşme · <Elapsed since={active.since} /></h2>

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { api, apiBlob, EKIPLER, errorText, formatTime, KATEGORILER, type Complaint } from './api.ts'
 import CallerMap from './CallerMap.tsx'
 import { Chip } from './ComplaintList.tsx'
@@ -45,9 +45,15 @@ export default function ComplaintDetail({ item, onChanged }: { item: Complaint; 
   const [error, setError] = useState('')
   const [asking, setAsking] = useState(false)
 
+  const section = useRef<HTMLElement>(null)
   const current = decided ?? item
   const locked = current.durum !== 'bekliyor'
   const incomplete = !baslik.trim() || !aciklama.trim()
+
+  // Klavye: açılınca ve karar verilince (düğmeler kaybolur) odak detaya gelir.
+  useEffect(() => {
+    section.current?.focus()
+  }, [decided])
 
   async function decide(action: 'approve' | 'reject') {
     setAsking(false)
@@ -65,7 +71,7 @@ export default function ComplaintDetail({ item, onChanged }: { item: Complaint; 
   }
 
   return (
-    <section className="card" aria-label="Şikayet detayı">
+    <section className="card" aria-label="Şikayet detayı" ref={section} tabIndex={-1}>
       <div className="row spread">
         <h2>Şikayet #{item.id} <Chip durum={current.durum} /></h2>
         <span className="muted">

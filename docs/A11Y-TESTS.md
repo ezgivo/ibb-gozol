@@ -40,6 +40,6 @@ WCAG 2.2: metin ≥ 4.5:1 (büyük metin ≥ 3:1), buton kenarı/ikon gibi metin
 ## C. Masa ekranı (web, adım 05/10)
 | # | Senaryo | Beklenen | Sonuç |
 |---|---|---|---|
-| C1 | Sadece klavye ile şikayet aç, düzenle, onayla | Odak görünür, her şey erişilir | |
-| C2 | Tarayıcı yakınlaştırma %200 | Düzen kırılmaz, akış alta iner | |
-| C3 | axe / Lighthouse erişilebilirlik | Kritik hata yok, skor ≥ 90 | |
+| C1 | Sadece klavye ile şikayet aç, düzenle, onayla | Odak görünür, her şey erişilir | ✓ Chrome'da yalnız klavye (mock) |
+| C2 | Tarayıcı yakınlaştırma %200 | Düzen kırılmaz, akış alta iner | ✓ 640 px genişlik: yatay taşma yok |
+| C3 | axe / Lighthouse erişilebilirlik | Kritik hata yok, skor ≥ 90 | ✓ axe: 0 kritik/ciddi (Lighthouse skoru ölçülmedi) |

@@ -13,7 +13,7 @@ from starlette.formparsers import MultiPartParser
 import assist
 import calls
 import complaints
-from auth import require_desk_pin
+from auth import client_ip, require_desk_pin
 from config import settings
 from prompts import ILK_SORU
 from schemas import (
@@ -102,9 +102,7 @@ _hits_lock = threading.Lock()
 
 
 def rate_limit(request: Request) -> None:
-    # Render bir vekil sunucunun arkasında: gerçek IP X-Forwarded-For'un ilk değeri.
-    forwarded = request.headers.get("x-forwarded-for", "").split(",")[0].strip()
-    ip = forwarded or (request.client.host if request.client else "?")
+    ip = client_ip(request)
     now = time.monotonic()
     with _hits_lock:
         hits = _hits[ip]
@@ -171,7 +169,8 @@ def complaint_draft(body: DraftRequest) -> ComplaintDraft:
 
 @app.post("/complaints", dependencies=[Depends(rate_limit)])
 def complaint_create(body: ComplaintCreate) -> ComplaintCreated:
-    frames = list(require_session(body.session_id).frames)
+    session = require_session(body.session_id)
+    first, frames = session.first_frame, list(session.frames)
     item = complaints.store.create(
         baslik=body.baslik,
         kategori=body.kategori,
@@ -179,7 +178,8 @@ def complaint_create(body: ComplaintCreate) -> ComplaintCreated:
         aciklama=body.aciklama,
         ekip=body.onerilen_ekip,
         konum=body.konum,
-        photos=[frames[i] for i in complaints.pick_frames(body.kare_idleri, len(frames))],
+        photos=[frames[i] for i in complaints.pick_frames([n - first for n in body.kare_idleri], len(frames))],
+        key=(body.session_id, body.ozet, body.aciklama),
     )
     return ComplaintCreated(id=item.id, mesaj=f"Şikayetiniz alındı, numarası {item.id}.")
 

@@ -24,7 +24,7 @@ Plan güçlü: kapsam net, "mutlaka / olursa iyi / kapsam dışı" ayrımı doğ
 | Kamera çakışması | Yok | Görüşmede expo-camera kapanır, LiveKit arka kamerayı açar | iOS'ta tek kamera oturumu |
 | VoiceOver + TTS | expo-speech | VoiceOver açıksa VoiceOver duyurusu | İki ses üst üste binmesin |
 | Mikrofon izni | — | expo-camera eklentisine de aynı Türkçe metin | `false` verilince NSMicrophoneUsageDescription siliniyordu (prebuild ile yakalandı) |
-| Gönüllü paneli | Herkese açık | PIN (`X-Volunteer-Pin`) | Rastgele kişiler çağrı kabul edemesin |
+| Masa ekranı | Herkese açık | PIN (`X-Desk-Pin`) | Rastgele kişiler çağrı kabul edemesin |
 | Maliyet koruması | — | IP başına dakikada 30 istek | Kredi yanlışlıkla bitmesin |
 | Anahtarsız çalışma | — | Mock mod (`/health` gösterir) | Anahtar gelmeden her şey denenebilir |
 | Faz sırası | 5, 4b'den önce | 07 (İBB) 02'den sonra paralel | Bağımsız, küçük adım |
