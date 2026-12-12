@@ -48,12 +48,13 @@ def get_client() -> anthropic.Anthropic:
 
 
 def konum_text(konum: Konum | None) -> str:
-    """Modele verilen konum satırı; konum yoksa bunu da açıkça söyler."""
+    """Modele verilen konum satırı. Koordinat verilmez: model adres uydurmasın."""
     if konum is None:
         return "[Konum: bilinmiyor]"
-    yer = konum.adres or "adres bulunamadı"
-    dogruluk = f", yaklaşık {round(konum.dogruluk_m)} m sapma" if konum.dogruluk_m is not None else ""
-    return f"[Konum: {yer} ({konum.lat:.5f}, {konum.lng:.5f}{dogruluk})]"
+    if not konum.adres:
+        return "[Konum: alındı ama adres bulunamadı]"
+    dogruluk = f" (yaklaşık {round(konum.dogruluk_m)} m sapma)" if konum.dogruluk_m is not None else ""
+    return f"[Konum: {konum.adres}{dogruluk}]"
 
 
 def _build_messages(

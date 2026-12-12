@@ -11,6 +11,7 @@ import { ApiError, assistAsk, assistStart, type AssistResponse, type Konum, type
 import { discard, takePicture, toUpload } from '../lib/camera';
 import { errorMessage, localIntent, type Intent } from '../lib/intent';
 import { useListen } from '../lib/listen';
+import { fullPlaceLabel } from '../lib/complaint-text';
 import { readLocation } from '../lib/location';
 import {
   CAMERA_DENIED_MESSAGE,
@@ -42,6 +43,8 @@ const NO_LISTEN_MESSAGE = 'Sesli dinleme kapalı: mikrofon ve konuşma tanıma i
 
 // A location reading is reused for this long, so each question does not wait for GPS.
 const LOCATION_MAX_AGE_MS = 30_000;
+// When a new reading fails, an older one is still sent up to this age; after that: no location.
+const LOCATION_STALE_MS = 120_000;
 
 // Mock mode is announced once per app run.
 let mockAnnounced = false;
@@ -76,10 +79,13 @@ export default function Assist() {
   const currentLocation = async (): Promise<Konum | null> => {
     const cached = locationRef.current;
     if (cached.konum && Date.now() - cached.at < LOCATION_MAX_AGE_MS) return cached.konum;
-    const { konum } = await readLocation();
-    // Keep the last good reading when a new one fails.
-    if (konum) locationRef.current = { konum, at: Date.now() };
-    return konum ?? cached.konum;
+    // Short limits: the answer must not wait for GPS. No permission prompt in the middle of a turn.
+    const { konum } = await readLocation({ ask: false, fixMs: 2000, geocodeMs: 800, label: fullPlaceLabel });
+    if (konum) {
+      locationRef.current = { konum, at: Date.now() };
+      return konum;
+    }
+    return Date.now() - cached.at < LOCATION_STALE_MS ? cached.konum : null;
   };
 
   const dispatch = (event: PhaseEvent): Phase => {

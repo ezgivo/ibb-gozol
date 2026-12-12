@@ -89,7 +89,8 @@ def test_location_reaches_model(monkeypatch):
     )
     assert response.status_code == 200
     text = fake.calls[0]["messages"][-1]["content"][1]["text"]
-    assert text.startswith("[Konum: Taksim, Beyoğlu (41.03690, 28.98500, yaklaşık 12 m sapma)]")
+    assert text.startswith("[Konum: Taksim, Beyoğlu (yaklaşık 12 m sapma)]")
+    assert "41.03" not in text
 
 
 def test_bad_location_is_ignored(monkeypatch):
