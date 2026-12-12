@@ -42,7 +42,7 @@ window.STATUS = {
     "G3 kısmi: görüşmede mikrofon/konum ve şikayette mikrofon reddinde Ayarlar düğmesi yok; kamera reddinde ana ekran düğmeleri görünür kalıyor.",
     "Hackathon kuralı: uygulama kodu etkinlikte bu promptlarla yazılır; prova reposundan kod kopyalanmaz.",
     "Mac: Expo SDK 58 için Xcode 26.4+ ve macOS Tahoe 26.2+ gerekli. Yedek: Batuhan'ın Mac'i.",
-    "Render İETT servisine erişebiliyor mu? Adım 43 test eder; erişemezse telefon doğrudan çağırır.",
+    "Render İETT servisine erişemiyor (13 Dec öncesi test: /iett/ping ok=false, nearby/arrivals 502). İETT Canlı, durak ve sohbetteki otobüs soruları canlıda çalışmıyor; telefondan doğrudan çağrı (adım 43 yedeği) henüz yazılmadı.",
     "Ses: Deniz varsayıldı; Ayça D. seçilirse sadece ELEVENLABS_VOICE_ID değişir (PROJECT.md K17)."
   ],
   metrics: [],

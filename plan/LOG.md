@@ -26,3 +26,4 @@
 2026-12-12 · 46 · done · sohbette canlı İETT; check.sh backend PASSED (gerçek model denenmedi)
 2026-12-12 · 47 · done · sesli rotalar + engelsiz rota; check.sh all PASSED (cihazda denenmedi)
 2026-12-12 · 48 · done · Faz 2 demo hazırlığı; check.sh all PASSED, CI 3.12 hatası düzeltildi
+2026-12-12 · 43 · open · PR 5 main'de; Render İETT'ye erişemiyor, /tts ve /routes canlıda OK
