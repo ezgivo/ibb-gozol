@@ -16,8 +16,8 @@ MAX_CHARS = 600
 CACHE_SIZE = 200
 # Uygulamadaki sabit cümlelerle birebir aynı olmalı (tests/test_tts.py denetler).
 # Liste bilerek kısa: sunucu her açılışta bunları yeniden üretir ve kredi harcar.
+# Yalnızca VoiceOver açıkken söylenen cümleler ("Dinliyorum…") buraya girmez: onları VoiceOver okur.
 PREWARM = (
-    "Dinliyorum…",
     "Sunucuya ulaşamadım. İnternet bağlantını kontrol edip tekrar dene.",
     "Bir şeyler ters gitti. Lütfen tekrar dene.",
     "Fotoğraf çekemedim. Konuş'a dokunup tekrar dene.",

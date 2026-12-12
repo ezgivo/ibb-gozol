@@ -130,7 +130,6 @@ aside {
 .chip.bekliyor { background: var(--yellow); color: #000; }
 .chip.onaylandi { background: var(--green); color: #fff; }
 .chip.reddedildi { background: var(--red); color: #fff; }
-.chip.sample { border: 1px solid #6b7280; color: var(--muted); }
 
 .incoming {
   display: flex;

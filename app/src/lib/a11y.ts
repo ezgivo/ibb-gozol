@@ -140,6 +140,16 @@ export function focusFirst(ref: RefObject<ViewRef | null>): () => void {
   return () => clearTimeout(timer);
 }
 
+const SETTLE_MS = 1000;
+
+/**
+ * For a press that replaces the focused button: VoiceOver reads the new one and would cut off an
+ * announcement made at the same moment. Waits for that readout to start; no wait without VoiceOver.
+ */
+export async function settleFocus(): Promise<void> {
+  if (await isScreenReaderOn()) await new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
+}
+
 /** Two-finger Z (VoiceOver escape): pass to onAccessibilityEscape of a screen's root view. */
 export function useEscapeBack(): () => void {
   return useCallback(() => {

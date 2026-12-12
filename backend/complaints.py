@@ -1,6 +1,7 @@
 """Şikayet taslağı ve bellekte şikayet deposu (K5). Fotoğraflar yalnızca RAM'de tutulur (G13)."""
 
 import base64
+import builtins
 import re
 import threading
 from datetime import UTC, datetime, timedelta
@@ -139,7 +140,7 @@ class ComplaintStore:
         with self._lock:
             return [c for c in reversed(self._items.values()) if durum is None or c.durum == durum]
 
-    def mine(self, cihaz_id: str) -> list[Complaint]:
+    def mine(self, cihaz_id: str) -> builtins.list[Complaint]:
         """Bu cihazın şikayetleri, son değişen önce."""
         with self._lock:
             own = [c for c in reversed(self._items.values()) if c.cihaz_id == cihaz_id]

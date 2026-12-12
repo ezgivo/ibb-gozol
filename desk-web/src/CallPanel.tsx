@@ -159,7 +159,7 @@ export default function CallPanel({ complaints, onSelect, onUnauthorized, onWait
                 {endButton(active.id)}
               </div>
               <div className="call">
-                <div className="video"><p>Örnek mod: görüntü ve ses yok.</p></div>
+                <div className="video"><p>Deneme modu: görüntü ve ses yok.</p></div>
                 {side}
               </div>
               {aiText}
@@ -194,16 +194,17 @@ export default function CallPanel({ complaints, onSelect, onUnauthorized, onWait
             ) : (
               <p className="muted">{waiting.length ? 'Arama kabul edilmeyi bekliyor.' : 'Bekleyen arama yok'}</p>
             )}
-            <div className="row" role="group" aria-label="Haritada gösterilen">
-              {viewButton('arama', 'Arama')}
-              {viewButton('sikayetler', 'Şikayetler')}
-            </div>
-            {view === 'sikayetler' ? (
-              <ComplaintMap items={complaints} onSelect={onSelect} />
+            {/* Arayan yokken "Arama" haritası boş kalır: seçici yalnızca arama beklerken görünür. */}
+            {waiting.length > 0 && (
+              <div className="row" role="group" aria-label="Haritada gösterilen">
+                {viewButton('arama', 'Arama')}
+                {viewButton('sikayetler', 'Şikayetler')}
+              </div>
+            )}
+            {view === 'arama' && waiting.length > 0 ? (
+              <div className="small-map"><CallerMap konum={waiting[0].konum} label="Arayanın konumu" /></div>
             ) : (
-              waiting.length > 0 && (
-                <div className="small-map"><CallerMap konum={waiting[0].konum} label="Arayanın konumu" /></div>
-              )
+              <ComplaintMap items={complaints} onSelect={onSelect} />
             )}
           </>
         )}

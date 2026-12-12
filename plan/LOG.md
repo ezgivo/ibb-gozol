@@ -25,3 +25,4 @@
 2026-12-12 · 45 · done · Neredeyim, Şikayetlerim, masa iğneleri; check.sh all PASSED (cihazda/tarayıcıda denenmedi)
 2026-12-12 · 46 · done · sohbette canlı İETT; check.sh backend PASSED (gerçek model denenmedi)
 2026-12-12 · 47 · done · sesli rotalar + engelsiz rota; check.sh all PASSED (cihazda denenmedi)
+2026-12-12 · 48 · done · Faz 2 demo hazırlığı; check.sh all PASSED, CI 3.12 hatası düzeltildi

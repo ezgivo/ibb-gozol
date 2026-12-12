@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BigButton } from '../../components/BigButton';
 import { ScreenHeader } from '../../components/ScreenHeader';
-import { focusFirst, say, stopSpeaking, useEscapeBack } from '../../lib/a11y';
+import { focusFirst, say, settleFocus, stopSpeaking, useEscapeBack } from '../../lib/a11y';
 import { routes, type Route } from '../../lib/api';
 import { errorMessage } from '../../lib/intent';
 import { openSettings } from '../../lib/permissions';
@@ -98,10 +98,16 @@ export default function Rota() {
 
   /** Reads every stop from `from` to the end. */
   const listen = async (from: number, withWarning: boolean) => {
+    // From a standstill the pressed button is replaced by DURDUR.
+    const swapped = mode === 'dur';
     halt();
     const run = runRef.current;
     setMode('dinle');
     setStatus(null);
+    if (swapped) {
+      await settleFocus();
+      if (run !== runRef.current) return;
+    }
     if (withWarning && warning) {
       await say(warning);
       if (run !== runRef.current) return;
@@ -116,6 +122,7 @@ export default function Rota() {
 
   /** Guides to the points from `from` on: direction every 5 s, the text of a stop once on arrival. */
   const walk = async (from: number, withWarning: boolean) => {
+    const swapped = mode === 'dur';
     halt();
     const run = runRef.current;
     const stale = () => run !== runRef.current;
@@ -201,6 +208,10 @@ export default function Rota() {
       headingRef.current = subscription;
     } catch {
       // No compass: distance only.
+    }
+    if (swapped) {
+      await settleFocus();
+      if (stale()) return;
     }
     await head(points[from], withWarning && warning ? [warning] : []);
     if (stale()) return;

@@ -31,7 +31,6 @@ export default function ComplaintList({ items, selectedId, unseen, onSelect }: P
             >
               <span className="meta">
                 #{c.id} · {formatTime(c.created_at)} <Chip durum={c.durum} />
-                {c.ornek && <span className="chip sample">Örnek</span>}
               </span>
               <strong>{c.baslik}</strong>
               <span className="short">{c.ozet}</span>

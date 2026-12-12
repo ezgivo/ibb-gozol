@@ -122,7 +122,7 @@ function Desk({ onLogout }: { onLogout: (notice?: string) => void }) {
         </div>
       </header>
       {mocks.length > 0 && (
-        <p className="banner mock">Örnek (mock) mod: {mocks.join(' ve ')} gerçek değil.</p>
+        <p className="banner mock">Deneme modu: {mocks.join(' ve ')} gerçek değil.</p>
       )}
       {complaints.error && <p className="banner error" role="alert">{complaints.error}</p>}
       <p className="sr-only" aria-live="polite">{unseen.length > 0 && `${unseen.length} yeni şikayet geldi.`}</p>
