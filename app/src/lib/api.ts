@@ -59,19 +59,30 @@ function imageForm(image: Blob): FormData {
   return form;
 }
 
-/** The location is optional: the assistant answers without it too. */
-function assistForm(image: Blob, konum: Konum | null): FormData {
+/** Location and vision profile are optional: the assistant answers without them too. */
+function assistForm(image: Blob, konum: Konum | null, profil: readonly string[]): FormData {
   const form = imageForm(image);
   if (konum) form.append('konum', JSON.stringify(konum));
+  if (profil.length) form.append('profil', profil.join(','));
   return form;
 }
 
-export function assistStart(image: Blob, konum: Konum | null = null): Promise<AssistResponse> {
-  return request('/assist/start', { method: 'POST', body: assistForm(image, konum) });
+export function assistStart(
+  image: Blob,
+  konum: Konum | null = null,
+  profil: readonly string[] = [],
+): Promise<AssistResponse> {
+  return request('/assist/start', { method: 'POST', body: assistForm(image, konum, profil) });
 }
 
-export function assistAsk(sessionId: string, image: Blob, soru: string, konum: Konum | null = null): Promise<AssistResponse> {
-  const form = assistForm(image, konum);
+export function assistAsk(
+  sessionId: string,
+  image: Blob,
+  soru: string,
+  konum: Konum | null = null,
+  profil: readonly string[] = [],
+): Promise<AssistResponse> {
+  const form = assistForm(image, konum, profil);
   form.append('soru', soru.slice(0, 1000));
   return request(`/assist/${encodeURIComponent(sessionId)}/ask`, { method: 'POST', body: form });
 }

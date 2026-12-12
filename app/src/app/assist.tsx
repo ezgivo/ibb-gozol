@@ -23,6 +23,7 @@ import {
   openSettings,
 } from '../lib/permissions';
 import { nextPhase, type Phase, type PhaseEvent } from '../lib/phase';
+import { getProfile } from '../lib/storage';
 import { TimeoutError, withTimeout } from '../lib/timeout';
 import type { ViewRef } from '../lib/view-ref';
 import { BUTTON_RADIUS, colors, fonts, INSET, MIN_TOUCH } from '../theme';
@@ -167,11 +168,13 @@ export default function Assist() {
       const locating = currentLocation();
       uri = await withTimeout(takePicture(camera.current), PHOTO_MS, PHOTO_MESSAGE, discard);
       const konum = await locating;
+      // Read for every turn: the user may have just changed it.
+      const profil = await getProfile();
       if (id !== runRef.current) return;
       reply =
         sessionRef.current && soru
-          ? await assistAsk(sessionRef.current, toUpload(uri), soru, konum)
-          : await assistStart(toUpload(uri), konum);
+          ? await assistAsk(sessionRef.current, toUpload(uri), soru, konum, profil)
+          : await assistStart(toUpload(uri), konum, profil);
     } catch (error) {
       if (error instanceof TimeoutError) {
         setCameraReady(false);
@@ -216,6 +219,11 @@ export default function Assist() {
     interrupt('reset');
     const session_id = sessionRef.current;
     router.push({ pathname: '/call', params: session_id ? { session_id } : {} });
+  };
+
+  const openProfile = () => {
+    interrupt('reset');
+    router.push('/profile');
   };
 
   const close = () => {
@@ -312,6 +320,17 @@ export default function Assist() {
           </Text>
         </Pressable>
         <View style={styles.pills}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Görme durumum"
+            accessibilityHint="Görme durumu seçimini değiştirirsin."
+            onPress={openProfile}
+            style={styles.profile}
+          >
+            <Text maxFontSizeMultiplier={1.6} style={styles.profileText}>
+              Görme durumum
+            </Text>
+          </Pressable>
           {phase !== 'idle' ? (
             <Text maxFontSizeMultiplier={1.6} style={styles.status}>
               {STATUS[phase]}
@@ -416,6 +435,16 @@ const styles = StyleSheet.create({
   },
   closeIcon: { color: colors.white, fontFamily: fonts.extraBold, fontSize: 28 },
   pills: { flexShrink: 1, alignItems: 'flex-end', gap: 8 },
+  profile: {
+    minHeight: MIN_TOUCH,
+    justifyContent: 'center',
+    paddingHorizontal: 18,
+    borderRadius: MIN_TOUCH / 2,
+    borderWidth: 2,
+    borderColor: colors.white,
+    backgroundColor: colors.background,
+  },
+  profileText: { color: colors.white, fontFamily: fonts.semiBold, fontSize: 18 },
   status: {
     color: colors.black,
     backgroundColor: colors.yellow,

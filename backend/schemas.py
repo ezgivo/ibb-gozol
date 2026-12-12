@@ -9,6 +9,10 @@ Oneri = Literal["yok", "sikayet", "ibb_ara"]
 Guven = Literal["yuksek", "dusuk"]
 Durum = Literal["bekliyor", "onaylandi", "reddedildi"]
 CallDurum = Literal["bekliyor", "baglandi", "bitti"]
+# Görme durumu (G25); app/src/lib/profile.ts ile aynı kimlikler.
+ProfilId = Literal[
+    "total", "severe", "moderate", "mild", "central", "tunnel", "blurry", "colour", "light", "age", "skip"
+]
 Kategori = Literal[
     "Yol ve kaldırım", "Aydınlatma", "Engelli erişimi", "Temizlik", "Park ve yeşil alan", "Toplu taşıma", "Diğer"
 ]

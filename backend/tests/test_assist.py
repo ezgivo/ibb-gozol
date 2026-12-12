@@ -10,6 +10,7 @@ from fastapi.testclient import TestClient
 import assist
 import main
 from config import Settings
+from prompts import ASSIST_SYSTEM, PROFIL
 from schemas import ModelTurn
 from sessions import IDLE_SECONDS, store
 
@@ -103,6 +104,32 @@ def test_bad_location_is_ignored(monkeypatch):
     )
     assert response.status_code == 200
     assert fake.calls[1]["messages"][-1]["content"][1]["text"].startswith("[Konum: bilinmiyor]")
+
+
+def test_profile_adapts_system_prompt(monkeypatch):
+    fake = use(monkeypatch, turn(zor_mu=True))
+    image = {"image": ("a.jpg", JPEG, "image/jpeg")}
+    session_id = client.post("/assist/start", files=image, data={"profil": "colour,zzz-yok"}).json()["session_id"]
+    for call in fake.calls:  # Haiku ve Sonnet
+        assert PROFIL["colour"] in call["system"]
+        assert "zzz-yok" not in call["system"]
+        assert PROFIL["skip"] not in call["system"]
+    response = client.post(f"/assist/{session_id}/ask", files=image, data={"soru": "Bu ne?", "profil": "central,tunnel"})
+    assert response.status_code == 200
+    system = fake.calls[-1]["system"]
+    assert PROFIL["central"] in system and PROFIL["tunnel"] in system and PROFIL["colour"] not in system
+
+
+@pytest.mark.parametrize(
+    ("profil", "expected"), [("total,colour", None), ("skip,colour", "skip"), ("uydurma", "skip"), (None, "skip")]
+)
+def test_profile_total_skip_and_none(monkeypatch, profil, expected):
+    fake = use(monkeypatch)
+    data = {"profil": profil} if profil else {}
+    client.post("/assist/start", files={"image": ("a.jpg", JPEG, "image/jpeg")}, data=data)
+    system = fake.calls[0]["system"]
+    assert PROFIL["colour"] not in system
+    assert (PROFIL[expected] in system) if expected else (system == ASSIST_SYSTEM)
 
 
 def test_zor_escalates(monkeypatch):

@@ -10,7 +10,7 @@ import anthropic
 from pydantic import BaseModel, ValidationError
 
 from config import settings
-from prompts import ASSIST_SYSTEM
+from prompts import assist_system
 from schemas import AssistResponse, Konum, ModelTurn
 from sessions import Session, store
 
@@ -103,14 +103,14 @@ def parse[T: BaseModel](model: str, system: str, messages: list[dict], output: t
     return result
 
 
-def _ask_models(messages: list[dict]) -> tuple[ModelTurn, str]:
+def _ask_models(system: str, messages: list[dict]) -> tuple[ModelTurn, str]:
     model = settings.model_simple
-    turn = parse(model, ASSIST_SYSTEM, messages, ModelTurn)
+    turn = parse(model, system, messages, ModelTurn)
     kritik = False
     if turn and (turn.zor_mu or turn.kritik_mi):
         kritik = turn.kritik_mi
         model = settings.model_complex
-        turn = parse(model, ASSIST_SYSTEM, messages, ModelTurn)
+        turn = parse(model, system, messages, ModelTurn)
     turn = turn or FALLBACK
     return turn.model_copy(update={"kritik_mi": kritik or turn.kritik_mi}), model
 
@@ -129,14 +129,22 @@ def _apply_rules(turn: ModelTurn, soru: str) -> ModelTurn:
     return turn.model_copy(update=changes)
 
 
-def answer(session: Session, frame: bytes, media_type: str, soru: str, konum: Konum | None = None) -> AssistResponse:
+def answer(
+    session: Session,
+    frame: bytes,
+    media_type: str,
+    soru: str,
+    konum: Konum | None = None,
+    profil: list[str] | None = None,
+) -> AssistResponse:
     started = time.monotonic()
     store.add_frame(session.id, frame)
     mock = settings.ai_mock
     if mock:
         turn, model = MOCK, "mock"
     else:
-        turn, model = _ask_models(_build_messages(session, frame, media_type, soru, konum))
+        messages = _build_messages(session, frame, media_type, soru, konum)
+        turn, model = _ask_models(assist_system(profil or []), messages)
     turn = _apply_rules(turn, soru)
     store.add_turn(session.id, "user", soru)
     store.add_turn(session.id, "assistant", f"{turn.metin} {turn.devam_sorusu}")

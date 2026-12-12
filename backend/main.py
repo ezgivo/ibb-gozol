@@ -3,6 +3,7 @@
 import threading
 import time
 from collections import defaultdict, deque
+from typing import get_args
 
 from fastapi import APIRouter, Depends, FastAPI, File, Form, HTTPException, Request, Response, UploadFile
 from fastapi.exceptions import RequestValidationError
@@ -32,6 +33,7 @@ from schemas import (
     DraftRequest,
     Durum,
     Konum,
+    ProfilId,
     RejectRequest,
 )
 from sessions import Session, store
@@ -151,12 +153,21 @@ def read_konum(raw: str | None) -> Konum | None:
         return None
 
 
+def read_profil(raw: str | None) -> list[str]:
+    """Virgülle ayrılmış görme durumu; bilinmeyen kimlik yok sayılır. "skip" diğerlerini siler. Loglanmaz."""
+    given = {part.strip() for part in (raw or "").split(",")}
+    ids = [i for i in get_args(ProfilId) if i in given]
+    return ["skip"] if "skip" in ids else ids
+
+
 @app.post("/assist/start", dependencies=[Depends(rate_limit)])
-def assist_start(image: UploadFile = File(), konum: str | None = Form(None)) -> AssistResponse:
+def assist_start(
+    image: UploadFile = File(), konum: str | None = Form(None), profil: str | None = Form(None)
+) -> AssistResponse:
     data, media_type = read_image(image)
     session = store.create()
     try:
-        return assist.answer(session, data, media_type, ILK_SORU, read_konum(konum))
+        return assist.answer(session, data, media_type, ILK_SORU, read_konum(konum), read_profil(profil))
     except assist.AssistError:
         store.delete(session.id)
         raise
@@ -164,14 +175,18 @@ def assist_start(image: UploadFile = File(), konum: str | None = Form(None)) -> 
 
 @app.post("/assist/{session_id}/ask", dependencies=[Depends(rate_limit)])
 def assist_ask(
-    session_id: str, image: UploadFile = File(), soru: str = Form(), konum: str | None = Form(None)
+    session_id: str,
+    image: UploadFile = File(),
+    soru: str = Form(),
+    konum: str | None = Form(None),
+    profil: str | None = Form(None),
 ) -> AssistResponse:
     session = require_session(session_id)
     soru = soru.strip()
     if not soru or len(soru) > MAX_SORU_CHARS:
         raise HTTPException(400, "Soru boş ya da çok uzun.")
     data, media_type = read_image(image)
-    return assist.answer(session, data, media_type, soru, read_konum(konum))
+    return assist.answer(session, data, media_type, soru, read_konum(konum), read_profil(profil))
 
 
 @app.post("/complaints/draft", dependencies=[Depends(rate_limit)])
