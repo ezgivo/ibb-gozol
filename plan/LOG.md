@@ -12,3 +12,4 @@
 2026-12-12 · 08 · done · complaint flow with spoken confirm; checker PASS (no device test)
 2026-12-12 · 09 · done · LiveKit video call screen; checker PASS (no device/server test)
 2026-12-12 · 10 · done · a11y/error audit, open issues fixed, docs; checker PASS
+2026-12-12 · 01 · done · Render services live, health verified
