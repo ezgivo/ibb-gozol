@@ -33,15 +33,34 @@
 - G13 KVKK: görüntü backend'de diske yazılmaz; oturum/şikayet bellekte; uygulama çektiği fotoğrafı yükledikten sonra siler; görüşme kaydedilmez; konum izni ilk açılışta istenir ama konum sadece şikayet ve arama anında okunur.
 - G14 Yayın: backend + masa Render'da yeni servisler (render.yaml), `main` dalından otomatik deploy; uygulama iPhone'da development build.
 
-## Faz 2 (Faz 1 iPhone testi geçtikten sonra)
-- G15 **Canlı İETT verisi (mutlaka eklenecek)**: durak tabelası görülünce o durağa gelecek otobüsler canlı (İETT SOAP/İBB açık veri); AI bunu ancak veri gelince teklif eder. Servis cevap vermezse örnek veri açıkça "örnek" denerek.
-- G16 Çevrim dışı yedek: internet yoksa cihaz üstü OCR (Apple Vision) ile metin okuma.
+## Faz 2 (13 Aralık demosu için; `faz2` dalında, onaylanınca PR ile main'e)
+Ana ekran bozulmaz: YARDIM İSTE ve İBB ARA aynı kalır, ek özellikler KEŞFET ekranındadır. Arayüzde "örnek" etiketi yoktur (demo).
+- G25 Görme durumu: onboarding'de 11 seçenekli çoklu seçim (tam kayıp %100, ağır az görme %80+, orta %50–79, hafif %50 altı, merkezi kayıp, tünel görme, bulanık görme, renk körlüğü, ışığa hassasiyet/gece körlüğü, yaşa bağlı, söylemek istemiyorum); cihazda saklanır, ayarlardan değişir, AI yanıtı buna göre uyarlanır (renk körüne sahneyi uzun anlatmaz). (adım 40)
+- G26 Marka: uygulamanın adı **İBB GözOl** (İBB'nin kendi uygulaması). İkon A (İBB laciverti #1F4489 üstünde sarı göz). Açılışta beyaz İBB amblemi + "İBB GözOl". Masada amblem + "İBB Destek Masası". Dosyalar design/brand/. (adım 41)
+- G27 Doğal ses: VoiceOver kapalıyken yanıtlar ElevenLabs'in yumuşak Türkçe kadın sesiyle okunur (anahtar sadece backend'de, sık cümleler önbellekte); servis yoksa iOS sesi. VoiceOver açıksa VoiceOver sesi (K8). (adım 42)
+- G28 **Canlı İETT (mutlaka)**: 500 m içindeki en yakın 3 durak, her durağa gelecek otobüsler (dakika), iptal edilen seferler ve güzergâh değişiklikleri. KEŞFET › İETT Canlı ekranında ve AI sohbetinde ("500T ne zaman gelir?"). (adımlar 43, 44, 46)
+- G29 KEŞFET: ana ekranda altta küçük üçüncü buton (VoiceOver için), görenler için sağa kaydırma da açar. Girişler: İETT Canlı, Neredeyim?, Şikayetlerim, Engelsiz rotalar, Sesli gezi rotaları; her birinin kısa alt başlığı var. Bitmemiş giriş gizlenir. (adım 44)
+- G30 Neredeyim?: kısa cevap (sokak, mahalle, ilçe) + en yakın durak. (adım 45)
+- G31 Şikayetlerim: kullanıcının şikayetlerinin durumu ("1046 numaralı şikayetin onaylandı, Yol Bakım ekibine iletildi"). (adım 45)
+- G32 Masa haritasında şikayet iğneleri (durum rengi + yazı). (adım 45)
+- G33 Sesli gezi rotaları: Sultanahmet (Meydan → Ayasofya → Yerebatan → Sultanahmet Camii) ve Kadıköy (İskele → Çarşı → Moda). Metinleri Claude yazar, Ezgi gözden geçirir. "Rotayı dinle" ve "Yürüyerek" (mesafe + saat yönü) modları. (adım 47)
+- G34 Engelsiz rota: Kadıköy İskele → Moda Sahili, OpenStreetMap'teki rampa / hissedilebilir yüzey bilgisi + elle tamamlanan adımlar. (adım 47)
+- Faz 2 bitti: adım 48 + M2 (iPhone'da demo senaryosu iki kez, VoiceOver açık ve kapalı).
 
-## Faz 3+
-- Su baskını ve elektrik riski uyarısı; cihaz üstü AI (Apple Foundation Models); gerçek İBB/Beyaz Masa entegrasyonu; masa hesap sistemi.
+## Faz 3 (sonra; çoğu önce plan sunar, Ezgi onaylar)
+- G16 Çevrim dışı yedek: internet yoksa cihaz üstü OCR (Apple Vision). (adım 21)
+- G18 Daha hızlı yanıt: akış halinde yanıt, ilk cümle hazır olunca okunur; ilk kelime < 3 sn. (adım 22)
+- G19 Kalıcı veri: Render Postgres (ücretsiz; kurmadan önce sorulur). (adım 23)
+- G20 Gerçek zamanlı sesli sohbet (LiveKit ses ajanı, söz kesilebilir). (adım 30)
+- G21 Su baskını ve elektrik riski uyarısı (etkinlik veri seti). (adım 31)
+- G22 Cihaz üstü AI (Apple Foundation Models). (adım 32)
+- G23 Gerçek İBB sistemine aktarım ve görevli hesapları. (adım 33)
+- G24 Android sürümü (TalkBack). (adım 34)
+- G35 Gerçek engelsiz yaya navigasyonu (OSM üzerinde erişilebilir rota motoru). (adım 35)
+- G36 İETT kapalıyken Google Maps tarifeye göre yedek (ücretli anahtar; sorulur). (adım 36)
 
 ## Kapsam dışı (bu sürüm)
-Android, gerçek İBB sistemlerine aktarım, kalıcı veritabanı, görüşme kaydı, push bildirim, CallKit, yüz bulanıklaştırma, App Store gönderimi, gerçek kullanıcı testleri.
+Faz 1'de: Android, gerçek İBB sistemlerine aktarım, kalıcı veritabanı, görüşme kaydı, push bildirim, CallKit, yüz bulanıklaştırma, App Store gönderimi, gerçek kullanıcı testleri.
 
 ## Kısıtlar
 - Hackathon kuralı: etkinlikten önce yazılmış kod kabul edilmez; tüm uygulama kodu etkinlikte bu promptlarla yazılır. Prova reposundan (ezgivo/test-project-ezgi) **kod kopyalanmaz**.
@@ -64,17 +83,23 @@ Android, gerçek İBB sistemlerine aktarım, kalıcı veritabanı, görüşme ka
 - K11 Aramayı bitirmek onay ister (Apple HIG: geri alınamaz işlem için uyarı penceresi, iptal seçeneği ile).
 - K12 Harita Leaflet + OpenStreetMap — neden: anahtar ve ücret yok.
 - K13 Render'da **yeni** servisler: `gozol-api` (web service, `backend/`) ve `gozol-masa` (static site, `desk-web/`); kurulumu Claude tarayıcıdan yapar, anahtarları Ezgi girer.
+- K15 Git: Faz 2 `faz2` dalında geliştirilir; onaylanan iş PR ile main'e gelir, birleştirme sadece Ezgi "birleştir" deyince (main Render'a deploy olur).
+- K16 İETT verisi İETT'nin anahtarsız SOAP servisinden; Google Maps sadece yedek (G36) — neden: canlı konum ve iptaller sadece İETT'de, Google tarifeye göre ve ücretli.
+- K17 Ses: ElevenLabs, varsayılan ses Deniz – Soft, Friendly Narrator (KAGDtM2gzDrjWlUp2KNe, İstanbul aksanı, doğrulanmış ses); yedek Ayça D. (5RqXmIU9ikjifeWoXHMG). Starter plan, 40.000 kredi: sabit cümleler önbellekte.
+- K18 İETT servisleri (12 Aralık'ta Ezgi'nin Mac'inden doğrulandı, anahtar yok, SOAP 1.1, namespace http://tempuri.org/): HatDurakGuzergah.asmx GetDurak_json (durak adı, koordinat, yön, AKILLI/FIZIKI); ibb.asmx DurakDetay_GYY (hattın durak sırası); FiloDurum/SeferGerceklesme.asmx GetHatOtoKonum_json (canlı araç konumu + yakinDurakKodu, saatte 100 istek); UlasimDinamikVeri/Duyurular.asmx GetDuyurular_json (TIP Sefer = iptal, Günlük = güzergâh). Varış süresi servisi yok, konumlardan hesaplanır.
 - K14 Adımları `/next` otomatik ilerletir: her adım kendi modelinde ayrı bir alt ajanla (temiz bağlam) yapılır, step-checker doğrular; sadece Ezgi gereken adımlarda durur.
 
 ## Varsayımlar
 - V1 Bundle ID `com.ezgialcicek.gozol`.
 - V2 Telefon köşe yarıçapı iPhone 17 Pro Max için ~62 pt kabul edildi; butonlar 12 pt içeride, yarıçap 50 pt (eş merkezli). Diğer iPhone'larda aynı değer kullanılır.
 - V3 Örnek şikayetler uydurmadır ve masada "Örnek" etiketi taşır.
+- V5 Faz 2 ekran tasarımı: mockup tuvalindeki "F2" panoları.
 - V4 Şikayet onayı gerçek bir İBB sistemine gitmez (mock).
 
 ## Açık sorular
 - S1 Ezgi'nin Mac'i macOS Tahoe 26.2+ / Xcode 26.4+'a yükseltildi mi? Yoksa Batuhan'ın Mac'i kullanılacak.
-- S2 İETT canlı veri servisi etkinlik ağından yanıt veriyor mu? (Faz 2)
+- S2 Render (Frankfurt) İETT servisine erişebiliyor mu? Erişemezse telefon doğrudan çağırır (adım 43 test eder).
+- S3 Ses: Deniz varsayıldı; Ayça D. seçilirse sadece ELEVENLABS_VOICE_ID değişir (K17).
 
 ## Raporlama
 Yok; durum sayfası (plan/plan.html) yeterli.

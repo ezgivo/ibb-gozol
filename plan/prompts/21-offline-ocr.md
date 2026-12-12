@@ -1,5 +1,5 @@
-# 21 · Faz 2: offline fallback (on-device OCR)
-Model: sonnet · Effort: medium · After: M1 · Executor: Claude Code
+# 21 · Faz 3: offline fallback (on-device OCR)
+Model: sonnet · Effort: medium · After: M2 · Executor: Claude Code
 
 <context>Keeps text reading working without internet. Read: plan/PROJECT.md G16; handoffs of 06 and 07.</context>
 <task>When offline or when /assist fails with a network error, say "İnternet yok, sadece yazıları okuyabilirim." and read the photo's text on-device.</task>

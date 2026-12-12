@@ -3,6 +3,7 @@
 2026-12-12 · plan · v2 · Plan rewritten: 2-button home, AI conversation, complaints + İBB desk, video call with map; Faz 2 = İETT live + offline OCR
 2026-12-12 · plan · v2.1 · Added accessibility test cases (docs/A11Y-TESTS.md, G17) and white borders for blue/red buttons
 2026-12-12 · 00 · done · monorepo skeletons, check.sh, CI, render.yaml; checker PASS
+2026-12-12 · plan · v2.2 · Added Faz 2 steps 22-23 and Faz 3 steps 30-34
 2026-12-12 · 02 · done · /assist endpoints, 18 tests; checker PASS (note: XFF rate-limit bypass)
 2026-12-12 · 03 · done · complaints + desk API + seed; checker PASS
 2026-12-12 · 04 · done · call queue, LiveKit tokens, location; checker PASS
@@ -14,3 +15,4 @@
 2026-12-12 · 10 · done · a11y/error audit, open issues fixed, docs; checker PASS
 2026-12-12 · 01 · done · Render services live, health verified
 2026-12-12 · 99 · done · G1-G14 check; G3 partial; border + settings button fixes
+2026-12-12 · plan · done · Faz 2 (40–48, M2) and Faz 3 (35, 36) planned; old 20 replaced; brand assets in design/brand

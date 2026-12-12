@@ -50,6 +50,7 @@ function side(id) {
     <dt>Ne yapılacak</dt><dd>${esc(s.summary)}</dd>
     <dt>Kim yapar</dt><dd>${esc(s.executor)}</dd>
     <dt>Model / efor</dt><dd>${esc(s.model)} / ${esc(s.effort)}</dd>
+    ${s.mode === 'plan-first' ? '<dt>Not</dt><dd>Önce plan sunar, senin onayını bekler.</dd>' : ''}
     <dt>Önce bitmeli</dt><dd>${esc((s.after || []).join(', ') || '—')}</dd>
     <dt>Prompt</dt><dd><a href="prompts/" title="plan/prompts klasörü">plan/prompts/${esc(s.id)}-….md</a></dd>
     ${s.handoff ? `<dt>Devir notu</dt><dd>${esc(s.handoff)}</dd>` : ''}</dl></section>` : '';
