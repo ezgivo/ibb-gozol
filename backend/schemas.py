@@ -1,7 +1,7 @@
 """API ve model çıktı şemaları."""
 
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, computed_field
 
@@ -203,3 +203,48 @@ class Alerts(BaseModel):
     hat: str
     uyarilar: list[str]
     duyurular: list[Duyuru]
+
+
+class RouteStop(BaseModel):
+    ad: str = Field(min_length=1)
+    lat: float = Field(ge=-90, le=90)
+    lng: float = Field(ge=-180, le=180)
+    tanitim: str = Field(min_length=1)
+
+
+class RoutePlace(BaseModel):
+    ad: str = Field(min_length=1)
+    lat: float = Field(ge=-90, le=90)
+    lng: float = Field(ge=-180, le=180)
+
+
+class RouteStep(BaseModel):
+    """Engelsiz rotanın bir adımı; lat/lng adımın bittiği nokta."""
+
+    tarif: str = Field(min_length=1)
+    mesafe_m: int = Field(gt=0)
+    notlar: list[str]
+    kaynak: Literal["osm", "elle"]  # "elle": haritada olmayan bilgiyi elle tamamlayan adım
+    lat: float = Field(ge=-90, le=90)
+    lng: float = Field(ge=-180, le=180)
+
+
+class TourRoute(BaseModel):
+    id: str
+    tur: Literal["gezi"]
+    ad: str
+    ozet: str
+    duraklar: list[RouteStop] = Field(min_length=2)
+
+
+class AccessibleRoute(BaseModel):
+    id: str
+    tur: Literal["engelsiz"]
+    ad: str
+    ozet: str
+    uyari: str
+    baslangic: RoutePlace
+    adimlar: list[RouteStep] = Field(min_length=1)
+
+
+Route = Annotated[TourRoute | AccessibleRoute, Field(discriminator="tur")]

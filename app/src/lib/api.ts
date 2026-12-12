@@ -183,3 +183,24 @@ export function iettNearby(lat: number, lng: number): Promise<Durak[]> {
 export function iettArrivals(durak: string): Promise<Arrivals> {
   return request(`/iett/arrivals?durak=${encodeURIComponent(durak)}`);
 }
+
+export type RouteStop = { ad: string; lat: number; lng: number; tanitim: string };
+
+export type RouteStep = {
+  tarif: string;
+  mesafe_m: number;
+  notlar: string[];
+  kaynak: 'osm' | 'elle';
+  /** Where the step ends. */
+  lat: number;
+  lng: number;
+};
+
+export type Route = { id: string; ad: string; ozet: string } & (
+  | { tur: 'gezi'; duraklar: RouteStop[] }
+  | { tur: 'engelsiz'; uyari: string; baslangic: { ad: string; lat: number; lng: number }; adimlar: RouteStep[] }
+);
+
+export function routes(): Promise<Route[]> {
+  return request('/routes');
+}

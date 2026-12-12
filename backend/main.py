@@ -4,12 +4,14 @@ import threading
 import time
 from collections import defaultdict, deque
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import get_args
 
 from fastapi import APIRouter, Depends, FastAPI, File, Form, HTTPException, Query, Request, Response, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from pydantic import TypeAdapter
 from starlette.formparsers import MultiPartParser
 
 import assist
@@ -44,6 +46,7 @@ from schemas import (
     MyComplaint,
     ProfilId,
     RejectRequest,
+    Route,
     TtsRequest,
 )
 from sessions import Session, store
@@ -55,6 +58,8 @@ RATE_LIMIT = 30  # istek / dakika / IP
 TTS_RATE_LIMIT = 60  # /tts için ayrı sayaç
 IETT_RATE_LIMIT = 30  # /iett/* için ayrı sayaç
 TOO_LARGE = "Fotoğraf çok büyük. En fazla 6 MB olabilir."
+# Sesli rotalar (G33, G34): açılışta doğrulanır.
+ROUTES = TypeAdapter(list[Route]).validate_json((Path(__file__).parent / "data" / "routes.json").read_bytes())
 
 # KVKK: yükleme hiçbir zaman geçici dosyaya taşmasın; büyük gövdeler ayrıştırılmadan önce reddedilir.
 MultiPartParser.spool_max_size = MAX_BODY_BYTES
@@ -174,6 +179,11 @@ def health() -> dict[str, bool]:
         "livekit_mock": settings.livekit_mock,
         "desk_enabled": settings.desk_enabled,
     }
+
+
+@app.get("/routes")
+def routes() -> list[Route]:
+    return ROUTES
 
 
 def read_konum(raw: str | None) -> Konum | None:
