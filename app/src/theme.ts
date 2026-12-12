@@ -16,6 +16,7 @@ export const buttonVariants = {
   blue: { background: colors.blue, text: colors.white, border: colors.white },
   white: { background: colors.white, text: colors.black, border: null },
   red: { background: colors.red, text: colors.white, border: colors.white },
+  dark: { background: colors.surface, text: colors.white, border: colors.white },
 } as const;
 
 export type ButtonVariant = keyof typeof buttonVariants;

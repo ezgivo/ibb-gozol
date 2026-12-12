@@ -9,3 +9,4 @@
 2026-12-12 · 05 · done · desk web with calls and map; checker PASS (LiveKit mock only)
 2026-12-12 · 06 · done · theme, BigButton, permissions, onboarding, home; checker PASS (no device test)
 2026-12-12 · 07 · done · assist conversation screen; checker PASS (no device test)
+2026-12-12 · 08 · done · complaint flow with spoken confirm; checker PASS (no device test)

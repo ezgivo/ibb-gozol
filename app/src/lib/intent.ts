@@ -16,7 +16,7 @@ function normalize(text: string): string {
 }
 
 const NO = /(^| )(hayır|vazgeç|vazgeçtim|iptal|istemiyorum|olmaz|gerek yok)( |$)/;
-const YES = /(^| )(evet|tamam|olur|onaylıyorum|onayla|isterim|tabii|tabi)( |$)/;
+const YES = /(^| )(evet|tamam|olur|onaylıyorum|onayla|gönder|isterim|tabii|tabi)( |$)/;
 
 /** A short answer to a yes/no question, or null when it is something else. */
 export function yesNo(text: string): 'yes' | 'no' | null {

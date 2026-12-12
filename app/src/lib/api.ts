@@ -68,3 +68,34 @@ export function assistAsk(sessionId: string, image: Blob, soru: string): Promise
   form.append('soru', soru.slice(0, 1000));
   return request(`/assist/${encodeURIComponent(sessionId)}/ask`, { method: 'POST', body: form });
 }
+
+export type Konum = { lat: number; lng: number; dogruluk_m: number | null; adres: string | null };
+
+export type ComplaintDraft = {
+  baslik: string;
+  kategori: string;
+  ozet: string;
+  aciklama: string;
+  onerilen_ekip: string;
+  kare_idleri: number[];
+};
+
+function postJson<T>(path: string, body: unknown): Promise<T> {
+  return request(path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+}
+
+export function complaintDraft(sessionId: string): Promise<ComplaintDraft> {
+  return postJson('/complaints/draft', { session_id: sessionId });
+}
+
+export function complaintCreate(
+  sessionId: string,
+  draft: ComplaintDraft,
+  konum: Konum | null,
+): Promise<{ id: number; mesaj: string }> {
+  return postJson('/complaints', { ...draft, session_id: sessionId, konum });
+}
