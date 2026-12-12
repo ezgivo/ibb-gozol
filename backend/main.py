@@ -11,6 +11,7 @@ from fastapi.responses import JSONResponse
 from starlette.formparsers import MultiPartParser
 
 import assist
+import calls
 import complaints
 from auth import require_desk_pin
 from config import settings
@@ -18,13 +19,19 @@ from prompts import ILK_SORU
 from schemas import (
     ApproveRequest,
     AssistResponse,
+    CallCreate,
+    CallCreated,
+    CallStatus,
+    CallToken,
     Complaint,
     ComplaintCreate,
     ComplaintCreated,
     ComplaintDraft,
     ComplaintPatch,
+    DeskCall,
     DraftRequest,
     Durum,
+    Konum,
     RejectRequest,
 )
 from sessions import Session, store
@@ -177,6 +184,44 @@ def complaint_create(body: ComplaintCreate) -> ComplaintCreated:
     return ComplaintCreated(id=item.id, mesaj=f"Şikayetiniz alındı, numarası {item.id}.")
 
 
+@app.exception_handler(calls.CallConflict)
+def call_conflict(_: Request, error: calls.CallConflict) -> JSONResponse:
+    return JSONResponse({"mesaj": str(error)}, status_code=409)
+
+
+def found_call(call: calls.Call | None) -> calls.Call:
+    if not call:
+        raise HTTPException(404, "Arama bulunamadı.")
+    return call
+
+
+def call_status(call: calls.Call) -> CallStatus:
+    return CallStatus(id=call.id, durum=call.durum, gorevli=call.gorevli)
+
+
+@app.post("/calls", dependencies=[Depends(rate_limit)])
+def call_create(body: CallCreate | None = None) -> CallCreated:
+    body = body or CallCreate()
+    call = calls.store.create(body.konum, body.session_id)
+    info = calls.join_info(f"arayan-{call.id}", "Arayan", call.room)
+    return CallCreated(id=call.id, **info.model_dump())
+
+
+@app.get("/calls/{call_id}")
+def call_get(call_id: str) -> CallStatus:
+    return call_status(found_call(calls.store.get(call_id)))
+
+
+@app.post("/calls/{call_id}/location")
+def call_location(call_id: str, konum: Konum) -> CallStatus:
+    return call_status(found_call(calls.store.set_location(call_id, konum)))
+
+
+@app.post("/calls/{call_id}/end")
+def call_end(call_id: str) -> CallStatus:
+    return call_status(found_call(calls.store.end(call_id)))
+
+
 desk = APIRouter(prefix="/desk", dependencies=[Depends(require_desk_pin)])
 
 
@@ -222,6 +267,38 @@ def desk_photo(complaint_id: int, n: int) -> Response:
     if not 0 <= n < len(photos):
         raise HTTPException(404, "Fotoğraf bulunamadı.")
     return Response(photos[n], media_type=assist.media_type_of(photos[n]), headers={"Cache-Control": "no-store"})
+
+
+def last_ai_text(session_id: str | None) -> str | None:
+    session = store.get(session_id) if session_id else None
+    turns = list(session.turns) if session else []
+    return next((t["metin"] for t in reversed(turns) if t["rol"] == "assistant"), None)
+
+
+@desk.get("/calls")
+def desk_calls() -> list[DeskCall]:
+    return [
+        DeskCall(
+            **call_status(call).model_dump(),
+            room=call.room,
+            created_at=call.created_at,
+            konum=call.konum,
+            session_id=call.session_id,
+            son_ai_metni=last_ai_text(call.session_id),
+        )
+        for call in calls.store.open()
+    ]
+
+
+@desk.post("/calls/{call_id}/accept")
+def desk_call_accept(call_id: str) -> CallToken:
+    call = found_call(calls.store.accept(call_id, "İBB Görevlisi"))
+    return calls.join_info(f"gorevli-{call.id}", call.gorevli, call.room)
+
+
+@desk.post("/calls/{call_id}/end")
+def desk_call_end(call_id: str) -> CallStatus:
+    return call_status(found_call(calls.store.end(call_id)))
 
 
 app.include_router(desk)

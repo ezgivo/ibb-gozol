@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field, computed_field
 Oneri = Literal["yok", "sikayet", "ibb_ara"]
 Guven = Literal["yuksek", "dusuk"]
 Durum = Literal["bekliyor", "onaylandi", "reddedildi"]
+CallDurum = Literal["bekliyor", "baglandi", "bitti"]
 Kategori = Literal[
     "Yol ve kaldırım", "Aydınlatma", "Engelli erişimi", "Temizlik", "Park ve yeşil alan", "Toplu taşıma", "Diğer"
 ]
@@ -108,3 +109,40 @@ class Complaint(BaseModel):
     @property
     def foto_sayisi(self) -> int:
         return len(self.photos)
+
+
+class CallKonum(BaseModel):
+    lat: float
+    lng: float
+    dogruluk_m: float | None
+    zaman: datetime
+
+
+class CallCreate(BaseModel):
+    konum: Konum | None = None
+    session_id: str | None = Field(default=None, max_length=64)
+
+
+class CallToken(BaseModel):
+    room: str
+    token: str
+    livekit_url: str
+    mock: bool
+
+
+class CallCreated(CallToken):
+    id: str
+
+
+class CallStatus(BaseModel):
+    id: str
+    durum: CallDurum
+    gorevli: str | None
+
+
+class DeskCall(CallStatus):
+    room: str
+    created_at: datetime
+    konum: CallKonum | None
+    session_id: str | None
+    son_ai_metni: str | None

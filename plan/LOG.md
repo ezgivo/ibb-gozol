@@ -5,3 +5,4 @@
 2026-12-12 · 00 · done · monorepo skeletons, check.sh, CI, render.yaml; checker PASS
 2026-12-12 · 02 · done · /assist endpoints, 18 tests; checker PASS (note: XFF rate-limit bypass)
 2026-12-12 · 03 · done · complaints + desk API + seed; checker PASS
+2026-12-12 · 04 · done · call queue, LiveKit tokens, location; checker PASS
