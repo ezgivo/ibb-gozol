@@ -1,5 +1,5 @@
-# 22 · Faz 2: faster answers (streaming + sentence-by-sentence speech)
-Model: sonnet · Effort: medium · After: M1 · Executor: Claude Code
+# 22 · Faz 3: faster answers (streaming + sentence-by-sentence speech)
+Model: sonnet · Effort: medium · After: M2 · Executor: Claude Code
 
 <context>Blind users wait in silence while Claude answers; speaking the first sentence early cuts perceived latency. Read: plan/PROJECT.md G4, G5, G18, K8; handoffs of 02, 07 and the M1 timing notes.</context>
 <task>Stream /assist answers and start speaking the first sentence while the rest arrives; measure time-to-first-word before and after.</task>
