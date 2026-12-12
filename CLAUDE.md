@@ -5,7 +5,7 @@ Voice-first iOS app (Expo) for blind users: "YARDIM İSTE" describes the camera 
 - Hackathon rule: all application code is written during the event from plan/prompts/. Never copy code from the rehearsal repo (ezgivo/test-project-ezgi).
 - Until step 00 is done, app/, backend/, desk-web/ hold only a README and .env.example; scripts/check.sh and app/AGENTS.md are created by step 00.
 - Steps: plan/prompts/. State: plan/status.js; view: plan/plan.html. `/next` runs the plan automatically: each step in a fresh subagent on the step's model, verified by step-checker; it stops only for steps marked `human: true` or when a step needs Ezgi's input. `/next <id>` runs one step.
-- Git: Faz 2 work happens on branch `faz2` (create it from main if missing); open one PR faz2 → main and keep it updated. Merge to main only when Ezgi says so (main deploys to Render).
+- Git: Faz 3 work happens on branch `faz3` (create it from main if missing); open one PR faz3 → main and keep it updated. Faz 4 is on hold until Faz 3 (M3) is done. Merge to main only when Ezgi says so (main deploys to Render).
 - Build on the handoff notes in plan/status.js; don't re-explore finished work.
 - Never ship or deploy anything under plan/.
 - Checks: `scripts/check.sh [all|backend|web|app]` (must print ALL CHECKS PASSED).

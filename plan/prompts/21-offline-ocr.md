@@ -1,5 +1,6 @@
-# 21 · Faz 3: offline fallback (on-device OCR)
-Model: sonnet · Effort: medium · After: M2 · Executor: Claude Code
+# 21 · Faz 4: offline fallback (on-device OCR)
+> Faz 4 is ON HOLD: /next does not start it until Faz 3 (steps 50–57, 22, M30, M31, M3) is done.
+Model: sonnet · Effort: medium · After: M2, M3 · Executor: Claude Code
 
 <context>Keeps text reading working without internet. Read: plan/PROJECT.md G16; handoffs of 06 and 07.</context>
 <task>When offline or when /assist fails with a network error, say "İnternet yok, sadece yazıları okuyabilirim." and read the photo's text on-device.</task>

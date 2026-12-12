@@ -1,5 +1,6 @@
-# 23 · Faz 3: keep complaints and call history across restarts
-Model: sonnet · Effort: medium · After: M2 · Executor: Claude Code
+# 23 · Faz 4: keep complaints and call history across restarts
+> Faz 4 is ON HOLD: /next does not start it until Faz 3 (steps 50–57, 22, M30, M31, M3) is done.
+Model: sonnet · Effort: medium · After: M2, M3 · Executor: Claude Code
 
 <context>Render free instances restart and RAM data is lost; the desk should keep complaints for the demo day and after. Read: plan/PROJECT.md G7, G8, G13, G19, K5; handoffs of 03 and 04.</context>
 <task>Move the complaint store (and a light call log without media) to a database, keeping the same API.</task>

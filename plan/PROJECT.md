@@ -1,5 +1,5 @@
 # GözOl İstanbul (v2)
-> Görme engelli ve az gören kullanıcı kamerayı tutar, "YARDIM İSTE" der; yapay zekâ gördüğünü Türkçe ve sesli anlatır, sohbetle yardım eder, gerekirse İBB'ye şikayet oluşturur ya da "İBB ARA" ile İBB destek masasına görüntülü bağlar. · Tür: build · Güncelleme: 2026-12-12
+> Görme engelli ve az gören kullanıcı kamerayı tutar, "YARDIM İSTE" der; yapay zekâ gördüğünü Türkçe ve sesli anlatır, sohbetle yardım eder, gerekirse İBB'ye şikayet oluşturur ya da "İBB ARA" ile İBB destek masasına görüntülü bağlar. · Tür: build · Güncelleme: 2026-12-12 (Faz 3 eklendi)
 
 ## Amaç ve kitle
 - Kullanıcı: İstanbul'daki görme engelli/az gören vatandaşlar ve görme kaybı yaşayan yaşlılar (iPhone, çoğu VoiceOver ile).
@@ -47,9 +47,19 @@ Ana ekran bozulmaz: YARDIM İSTE ve İBB ARA aynı kalır, ek özellikler KEŞFE
 - G34 Engelsiz rota: Kadıköy İskele → Moda Sahili, OpenStreetMap'teki rampa / hissedilebilir yüzey bilgisi + elle tamamlanan adımlar. (adım 47)
 - Faz 2 bitti: adım 48 + M2 (iPhone'da demo senaryosu iki kez, VoiceOver açık ve kapalı).
 
-## Faz 3 (sonra; çoğu önce plan sunar, Ezgi onaylar)
+## Faz 3 (Ezgi, 12 Aralık; `faz3` dalında, sırayla, İETT ilk iş)
+Fiziksel iPhone gerektiren kontroller ayrı M- adımlarıdır (M30, M31, M3) ve ayrı raporlanır. Sonuçlar plan/status.js (`metrics`, handoff) ve plan/LOG.md'ye yazılır; gerçek cihazda görülmeyen sonuç "doğrulanmadı" kalır.
+- G37 İETT telefondan: Render İETT'ye ulaşamadı. Önce iPhone'un Wi-Fi ve mobil verisinde erişim doğrulanır (M30). Otobüsüm Nerede? (iett.istanbul/WMyBus) tahminleri için belgelenmiş, entegrasyona açık bir API varsa resmi tahmin kullanılır; doğrulanamazsa geliştirme beklemez, K18 SOAP yöntemleri ve tahmin mantığı telefona taşınır, araç konumundan hesaplanan süre "yaklaşık" okunur. İETT Canlı, Neredeyim? ve Yardım İste aynı cihaz istemcisini kullanır; AI telefondan gelen yapılandırılmış veriyi kullanır. Cihazda durak/hat indeksi; 500 m içinde en fazla 3 durak; hat belirtilirse önce o hat; tabeladaki durak kodu indeksle doğrulanır; yön belirsizse sorulur. Canlı veri 60 sn önbellek, eşzamanlı istek birleştirme, istek sınırları korunur, iptal/güzergâh duyuruları. Veri yoksa kısa sesli bildirim, saat üretilmez. (adımlar M30, 50, 51)
+- G38 Yardım İste hızı: dinleme konuşma yoksa ~8 sn, konuşmadan sonra ~1,2 sn sessizlikte biter, güvenilir nihai sonuç hemen işlenir, toplam üst sınır 11 sn; son kelimeler kesilmez, eski oturum olayları yok sayılır, soru iki kez gitmez; AI konuşurken KONUŞ sesi keser. Konum dinlerken arka planda (2 dk bellekte), genel sohbet GPS beklemez. Bilinen komutlarda foto/model yok. Aşama aşama süre ölçümü; hedef konuşma bitiminden ilk sese 3–4 sn. 2 sn'yi aşan beklemede bir kez kısa durum bildirimi. ElevenLabs hızı: sohbet 1.12x, şikayet özeti 1.05x, tarihi tur 1.0x (önbellek hız dahil). Hâlâ gerekirse ilk cümle akış sırasında okunur (G18, adım 22, koşullu). (adımlar 52, 53, M31, 22)
+- G18 Daha hızlı yanıt (koşullu): akış halinde yanıt, ilk güvenli ve tamamlanmış cümle okunur; kritik konuda son doğrulamadan önce ham metin okunmaz. (adım 22)
+- G39 İBB Ara: "İBB destek aranıyor" bir kez ElevenLabs sesiyle üretilip MP3 olarak pakete girer; VoiceOver kapalıyken bekleme başlar başlamaz cihazdan çalar, açıkken sistem duyurusu. LiveKit ses oturumuna dokunulmaz. Görevli katılınca ve kurulmuş görüşme bitince birer ayırt edilebilir kısa titreşim; tekrar yok. Geçici kopmada "Bağlantı yeniden kuruluyor.", kalıcı kopmada bir kez bitti bildirimi. (adım 54)
+- G40 Engelsiz Rotalar: 8 örnek rota, kullanıcıya kuş uçuşu uzaklığa göre sıralı (konum yoksa da açılır); demo rota Tech İstanbul Kayışdağı → M8 Kayışdağı erişilebilir girişi; doğrulanmamış saha bilgisi kesin bilgi gibi sunulmaz (erişilebilirlik bilgilerini İBB belirleyecek). Kısa sesli özet; kuş uçuşu uzaklık yürüyüş süresi gibi gösterilmez. "Google Maps'te Aç": mevcut konum → başlangıç (ara durak) → hedef, yaya, ücretsiz Maps URL; ara durak korunmazsa "Başlangıca Git" + "Rotayı Başlat"; başlangıca toplu taşıma seçeneği. (adım 55)
+- G41 Betimlemeli Şehir Turları: Beyazıt, Sultanahmet, Galata, Üsküdar, Kadıköy; "Google Maps ile Git" + "Sesli Dinle"; durdur, tekrar, önceki/sonraki; her durakta önce çevre/yapı betimlemesi, sonra doğrulanmış kısa tarih bilgisi; konumdan bağımsız. Dinamik sağ/sol tarifi, pusula, canlı kamera betimlemesi ve profile özel metin sonraya. (adım 56)
+- G42 Erişilebilirlik ve son kontrol: ana ekranda Yardım İste, İBB Ara, Keşfet; sesli komutlar Engelsiz Rotalar, Betimlemeli Şehir Turları, yakın duraklar, şikayet durumu ve İBB aramasına doğru gider; Keşfet ve alt ekranlarda VoiceOver etiketi/ipucu, rol, 64 pt, görünür odak, büyük yazıda taşma yok, ses çakışması yok. Şikayetlerin rota üzerindeki geçici engellere dönüşmesi yalnızca sunumda gelecek adım. (adımlar 57, M3)
+- Faz 3 bitti: adım 57 + M3.
+
+## Faz 4 (beklemede: Faz 3 bitmeden başlamaz; çoğu önce plan sunar, Ezgi onaylar)
 - G16 Çevrim dışı yedek: internet yoksa cihaz üstü OCR (Apple Vision). (adım 21)
-- G18 Daha hızlı yanıt: akış halinde yanıt, ilk cümle hazır olunca okunur; ilk kelime < 3 sn. (adım 22)
 - G19 Kalıcı veri: Render Postgres (ücretsiz; kurmadan önce sorulur). (adım 23)
 - G20 Gerçek zamanlı sesli sohbet (LiveKit ses ajanı, söz kesilebilir). (adım 30)
 - G21 Su baskını ve elektrik riski uyarısı (etkinlik veri seti). (adım 31)
@@ -83,10 +93,12 @@ Faz 1'de: Android, gerçek İBB sistemlerine aktarım, kalıcı veritabanı, gö
 - K11 Aramayı bitirmek onay ister (Apple HIG: geri alınamaz işlem için uyarı penceresi, iptal seçeneği ile).
 - K12 Harita Leaflet + OpenStreetMap — neden: anahtar ve ücret yok.
 - K13 Render'da **yeni** servisler: `gozol-api` (web service, `backend/`) ve `gozol-masa` (static site, `desk-web/`); kurulumu Claude tarayıcıdan yapar, anahtarları Ezgi girer.
-- K15 Git: Faz 2 `faz2` dalında geliştirilir; onaylanan iş PR ile main'e gelir, birleştirme sadece Ezgi "birleştir" deyince (main Render'a deploy olur).
+- K15 Git: Faz 2 `faz2`, Faz 3 `faz3` dalında geliştirilir; onaylanan iş PR ile main'e gelir, birleştirme sadece Ezgi "birleştir" deyince (main Render'a deploy olur).
 - K16 İETT verisi İETT'nin anahtarsız SOAP servisinden; Google Maps sadece yedek (G36) — neden: canlı konum ve iptaller sadece İETT'de, Google tarifeye göre ve ücretli.
 - K17 Ses: ElevenLabs, varsayılan ses Deniz – Soft, Friendly Narrator (KAGDtM2gzDrjWlUp2KNe, İstanbul aksanı, doğrulanmış ses); yedek Ayça D. (5RqXmIU9ikjifeWoXHMG). Starter plan, 40.000 kredi: sabit cümleler önbellekte.
 - K18 İETT servisleri (12 Aralık'ta Ezgi'nin Mac'inden doğrulandı, anahtar yok, SOAP 1.1, namespace http://tempuri.org/): HatDurakGuzergah.asmx GetDurak_json (durak adı, koordinat, yön, AKILLI/FIZIKI); ibb.asmx DurakDetay_GYY (hattın durak sırası); FiloDurum/SeferGerceklesme.asmx GetHatOtoKonum_json (canlı araç konumu + yakinDurakKodu, saatte 100 istek); UlasimDinamikVeri/Duyurular.asmx GetDuyurular_json (TIP Sefer = iptal, Günlük = güzergâh). Varış süresi servisi yok, konumlardan hesaplanır.
+- K19 İETT telefondan çağrılır (Render Frankfurt erişemedi); backend /iett/* uçları masa ve testler için kalır, AI sohbeti telefondan gelen yapılandırılmış İETT verisini kullanır. Resmi varış API'si belgelenip doğrulanırsa o kullanılır (docs/IETT-KAYNAK.md).
+- K20 Faz 3 dinleme kuralları K10'un yerine geçer: konuşma yoksa ~8 sn, konuşmadan sonra ~1,2 sn sessizlik, üst sınır 11 sn.
 - K14 Adımları `/next` otomatik ilerletir: her adım kendi modelinde ayrı bir alt ajanla (temiz bağlam) yapılır, step-checker doğrular; sadece Ezgi gereken adımlarda durur.
 
 ## Varsayımlar
@@ -98,7 +110,7 @@ Faz 1'de: Android, gerçek İBB sistemlerine aktarım, kalıcı veritabanı, gö
 
 ## Açık sorular
 - S1 Ezgi'nin Mac'i macOS Tahoe 26.2+ / Xcode 26.4+'a yükseltildi mi? Yoksa Batuhan'ın Mac'i kullanılacak.
-- S2 Render (Frankfurt) İETT servisine erişebiliyor mu? Erişemezse telefon doğrudan çağırır (adım 43 test eder).
+- S2 Render (Frankfurt) İETT'ye erişemedi → İETT telefondan (K19). iPhone ağlarından erişim M30'da doğrulanır.
 - S3 Ses: Deniz varsayıldı; Ayça D. seçilirse sadece ELEVENLABS_VOICE_ID değişir (K17).
 
 ## Raporlama

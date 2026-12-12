@@ -11,6 +11,6 @@ Model: sonnet · Effort: high · After: 99 · Executor: Claude Code (feasibility
 - Endpoints: `GET /iett/nearby?lat&lng` → up to 3 stops within 500 m (name, direction `SYON`, distance m, code); `GET /iett/arrivals?durak=CODE` → [{hat, dakika, yon}] + uyarilar (announcements for those lines, short Turkish sentence each); `GET /iett/alerts?hat=500T`.
 - Turkish speech helper: `arrivals_sentence()` → "500T 4 dakika, 29C 9 dakika sonra geliyor. 29C'nin 15.20 seferi iptal."
 </inputs>
-<limits>Never call api.ibb.gov.tr in tests: save real responses as fixtures (from the Mac) under backend/tests/fixtures/iett/. No Google Maps in this step (Faz 3, step 36).</limits>
+<limits>Never call api.ibb.gov.tr in tests: save real responses as fixtures (from the Mac) under backend/tests/fixtures/iett/. No Google Maps in this step (Faz 4, step 36).</limits>
 <output>backend/iett.py, iett_index.py, data/durak_hat.json, main.py, tests/test_iett.py + fixtures.</output>
 <check>`scripts/check.sh backend` passes; fixture tests: nearby returns ≤ 3 stops all ≤ 500 m sorted by distance; ETA ordering; stale vehicles dropped; a "Sefer" announcement appears in uyarilar; the 60 s cache prevents a second SOAP call. On the Mac or Render: one real /iett/arrivals call returns data (record in handoff).</check>
