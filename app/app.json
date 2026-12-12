@@ -68,7 +68,9 @@
           "locationFullAccuracyPermission": false,
           "motionUsagePermission": false
         }
-      ]
+      ],
+      "@livekit/react-native-expo-plugin",
+      "@config-plugins/react-native-webrtc"
     ],
     "scheme": "gozol",
     "backgroundColor": "#000000"

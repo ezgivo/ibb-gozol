@@ -4,6 +4,7 @@ export const colors = {
   yellow: '#FFD60A',
   blue: '#0A3FD6',
   red: '#D70015',
+  green: '#7EE787',
   white: '#FFFFFF',
   black: '#000000',
   background: '#111418',

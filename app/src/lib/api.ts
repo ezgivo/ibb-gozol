@@ -99,3 +99,23 @@ export function complaintCreate(
 ): Promise<{ id: number; mesaj: string }> {
   return postJson('/complaints', { ...draft, session_id: sessionId, konum });
 }
+
+export type CallStatus = { id: string; durum: 'bekliyor' | 'baglandi' | 'bitti'; gorevli: string | null };
+
+export type CallCreated = { id: string; room: string; token: string; livekit_url: string; mock: boolean };
+
+export function callCreate(konum: Konum | null, sessionId: string | null): Promise<CallCreated> {
+  return postJson('/calls', { konum, session_id: sessionId });
+}
+
+export function callStatus(id: string): Promise<CallStatus> {
+  return request(`/calls/${encodeURIComponent(id)}`);
+}
+
+export function callLocation(id: string, konum: Konum): Promise<CallStatus> {
+  return postJson(`/calls/${encodeURIComponent(id)}/location`, konum);
+}
+
+export function callEnd(id: string): Promise<CallStatus> {
+  return request(`/calls/${encodeURIComponent(id)}/end`, { method: 'POST' });
+}

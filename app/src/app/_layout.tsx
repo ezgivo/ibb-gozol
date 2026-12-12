@@ -4,6 +4,7 @@ import {
   AtkinsonHyperlegibleNext_800ExtraBold,
   useFonts,
 } from '@expo-google-fonts/atkinson-hyperlegible-next';
+import { registerGlobals } from '@livekit/react-native';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -12,6 +13,8 @@ import { useEffect } from 'react';
 import { useReduceMotion } from '../lib/a11y';
 import { colors } from '../theme';
 
+// WebRTC globals must exist before any LiveKit code runs.
+registerGlobals();
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
