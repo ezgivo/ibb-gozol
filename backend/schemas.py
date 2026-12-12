@@ -1,11 +1,18 @@
 """API ve model çıktı şemaları."""
 
+from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, computed_field
 
 Oneri = Literal["yok", "sikayet", "ibb_ara"]
 Guven = Literal["yuksek", "dusuk"]
+Durum = Literal["bekliyor", "onaylandi", "reddedildi"]
+CallDurum = Literal["bekliyor", "baglandi", "bitti"]
+Kategori = Literal[
+    "Yol ve kaldırım", "Aydınlatma", "Engelli erişimi", "Temizlik", "Park ve yeşil alan", "Toplu taşıma", "Diğer"
+]
+Ekip = Literal["Yol Bakım", "Park ve Bahçeler", "Aydınlatma", "Zabıta", "Temizlik", "İETT", "Engelli Hizmetleri"]
 
 
 class ModelTurn(BaseModel):
@@ -27,3 +34,115 @@ class AssistResponse(BaseModel):
     model: str
     sure_ms: int
     mock: bool
+
+
+class ComplaintDraft(BaseModel):
+    baslik: str
+    kategori: Kategori
+    ozet: str
+    aciklama: str
+    onerilen_ekip: Ekip
+    kare_idleri: list[int]
+
+
+class Konum(BaseModel):
+    lat: float = Field(ge=-90, le=90)
+    lng: float = Field(ge=-180, le=180)
+    dogruluk_m: float | None = Field(default=None, ge=0, allow_inf_nan=False)
+    adres: str | None = Field(default=None, max_length=300)
+
+
+class DraftRequest(BaseModel):
+    session_id: str
+
+
+class ComplaintCreate(ComplaintDraft):
+    session_id: str
+    baslik: str = Field(min_length=1, max_length=200)
+    ozet: str = Field(min_length=1, max_length=1000)
+    aciklama: str = Field(min_length=1, max_length=4000)
+    konum: Konum | None = None
+
+
+class ComplaintCreated(BaseModel):
+    id: int
+    mesaj: str
+
+
+class ComplaintPatch(BaseModel):
+    baslik: str | None = Field(default=None, min_length=1, max_length=200)
+    aciklama: str | None = Field(default=None, min_length=1, max_length=4000)
+    kategori: Kategori | None = None
+    ekip: Ekip | None = None
+
+
+class ApproveRequest(BaseModel):
+    ekip: Ekip
+
+
+class RejectRequest(BaseModel):
+    neden: str | None = Field(default=None, max_length=500)
+
+
+class HistoryEntry(BaseModel):
+    durum: Durum
+    zaman: datetime
+    ekip: Ekip | None = None
+    neden: str | None = None
+
+
+class Complaint(BaseModel):
+    id: int
+    created_at: datetime
+    durum: Durum
+    baslik: str
+    kategori: Kategori
+    ozet: str
+    aciklama: str
+    ekip: Ekip
+    konum: Konum | None
+    ornek: bool
+    history: list[HistoryEntry]
+    photos: list[bytes] = Field(default_factory=list, exclude=True, repr=False)
+
+    @computed_field
+    @property
+    def foto_sayisi(self) -> int:
+        return len(self.photos)
+
+
+class CallKonum(BaseModel):
+    lat: float
+    lng: float
+    dogruluk_m: float | None
+    zaman: datetime
+
+
+class CallCreate(BaseModel):
+    konum: Konum | None = None
+    session_id: str | None = Field(default=None, max_length=64)
+
+
+class CallToken(BaseModel):
+    room: str
+    token: str
+    livekit_url: str
+    mock: bool
+
+
+class CallCreated(CallToken):
+    id: str
+
+
+class CallStatus(BaseModel):
+    id: str
+    durum: CallDurum
+    gorevli: str | None
+
+
+class DeskCall(CallStatus):
+    room: str
+    created_at: datetime
+    konum: CallKonum | None
+    session_id: str | None
+    son_ai_metni: str | None

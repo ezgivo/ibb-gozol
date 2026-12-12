@@ -12,7 +12,9 @@ cp .env.example .env
 #   Yerel backend ile denemek için Mac'in IP'si: http://192.168.x.x:8000 (localhost telefonda çalışmaz)
 npx expo prebuild --clean          # ios/ klasörünü üretir (pod install dahil)
 ```
-iPhone'u kabloyla bağla, telefonda **"Bu bilgisayara güven"** de.
+iPhone'u kabloyla bağla, telefonda **"Bu bilgisayara güven"** de. Telefonda Ayarlar → Gizlilik ve Güvenlik → **Geliştirici Modu**'nu aç (telefon yeniden başlar).
+
+Xcode'da bir kez: Settings → Accounts → **+** → Apple ID ile giriş (ücretsiz **Personal Team**).
 
 ## İmzalama (bir kez)
 ```bash
@@ -26,7 +28,7 @@ Xcode'da sol üstte **GozOl** projesi → **Signing & Capabilities** →
 ```bash
 npx expo run:ios --device          # cihazı listeden seç; development build kurulur ve Metro başlar
 ```
-İlk açılışta telefonda: Ayarlar → Genel → **VPN ve Cihaz Yönetimi** → geliştirici sertifikası → **Güven**.
+İlk açılışta telefonda (sertifikaya güven): Ayarlar → Genel → **VPN ve Cihaz Yönetimi** → geliştirici sertifikası → **Güven**.
 
 Development build Mac'teki Metro sunucusuna bağlanır (aynı Wi-Fi). Demo için Mac'ten bağımsız **Release** sürümü kur:
 ```bash
@@ -35,7 +37,7 @@ npx expo run:ios --device --configuration Release
 
 ## Bilinmesi gerekenler
 - Ücretsiz Apple ID kurulumu **7 gün** geçerli. Demo sabahı yeniden kurmak en güvenlisi.
-- Expo Go **çalışmaz** (ses tanıma, LiveKit, OCR yerel modül istiyor).
+- Expo Go **çalışmaz** (ses tanıma ve LiveKit yerel modül istiyor).
 - `.env` değişirse uygulamayı yeniden derle (`EXPO_PUBLIC_*` derlemeye gömülür).
 - VoiceOver testi: Ayarlar → Erişilebilirlik → VoiceOver (ya da yan tuşa 3 kez basma kısayolu).
 
@@ -48,5 +50,5 @@ npx expo run:ios --device --configuration Release
 | "No profiles for ..." / imza hatası | Xcode'da Team = Personal Team; bundle ID'yi benzersiz yap |
 | Cihaz listede yok | Kablo + Güven + Geliştirici Modu; Xcode → Window → Devices'ta görünmeli |
 | Uygulama "Sunucuya ulaşılamadı" diyor | `EXPO_PUBLIC_API_URL` doğru mu, `/health` açılıyor mu (Render uyuyor olabilir) |
-| `expo-text-extractor` derlenmiyor (çevrim dışı OCR) | Geçici çözüm: `npm uninstall expo-text-extractor`, `src/lib/offline.ts` içinde `readTextOffline` fonksiyonunu "Çevrim dışı metin okuma şu an kullanılamıyor." döndürecek şekilde sadeleştir, `npx expo prebuild --clean` |
+| Release sürümü sunucuya bağlanmıyor (yerel IP ile) | Yerel ağ izni: Ayarlar → GözOl → Yerel Ağ; demo için Render HTTPS adresini kullan |
 | Ses tanıma Türkçe çalışmıyor | Ayarlar → Genel → Klavye → Dikte açık olmalı; Türkçe dikte dili ekli olmalı |

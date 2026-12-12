@@ -1,0 +1,62 @@
+import * as Location from 'expo-location';
+
+import type { Konum } from './api';
+import { placeLabel } from './complaint-text';
+
+type Address = Parameters<typeof placeLabel>[0];
+
+const FIX_TIMEOUT_MS = 5000;
+const GEOCODE_TIMEOUT_MS = 2000;
+
+export type LocationResult = { konum: Konum | null; denied: boolean };
+
+/** The value, or null when the promise fails or takes too long. */
+function within<T>(promise: Promise<T>, ms: number): Promise<T | null> {
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => resolve(null), ms);
+    promise
+      .then(resolve, () => resolve(null))
+      .finally(() => clearTimeout(timer));
+  });
+}
+
+type Options = {
+  /** false: never shows the iOS permission prompt, only checks it. */
+  ask?: boolean;
+  fixMs?: number;
+  geocodeMs?: number;
+  label?: (address: Address) => string | null;
+};
+
+/** One when-in-use reading with a place name. Never throws: a complaint can go without it (G13). */
+export async function readLocation({
+  ask = true,
+  fixMs = FIX_TIMEOUT_MS,
+  geocodeMs = GEOCODE_TIMEOUT_MS,
+  label = placeLabel,
+}: Options = {}): Promise<LocationResult> {
+  try {
+    const permission = ask
+      ? await Location.requestForegroundPermissionsAsync()
+      : await Location.getForegroundPermissionsAsync();
+    if (!permission.granted) return { konum: null, denied: true };
+    const position = await within(
+      Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }),
+      fixMs,
+    );
+    if (!position) return { konum: null, denied: false };
+    const { latitude, longitude, accuracy } = position.coords;
+    const places = await within(Location.reverseGeocodeAsync({ latitude, longitude }), geocodeMs);
+    return {
+      konum: {
+        lat: latitude,
+        lng: longitude,
+        dogruluk_m: accuracy !== null && accuracy >= 0 ? accuracy : null,
+        adres: label(places?.[0]),
+      },
+      denied: false,
+    };
+  } catch {
+    return { konum: null, denied: false };
+  }
+}

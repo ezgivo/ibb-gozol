@@ -5,3 +5,13 @@
 2026-12-12 · 00 · done · monorepo skeletons, check.sh, CI, render.yaml; checker PASS
 2026-12-12 · plan · v2.2 · Added Faz 2 steps 22-23 and Faz 3 steps 30-34
 2026-12-12 · 02 · done · /assist endpoints, 18 tests; checker PASS (note: XFF rate-limit bypass)
+2026-12-12 · 03 · done · complaints + desk API + seed; checker PASS
+2026-12-12 · 04 · done · call queue, LiveKit tokens, location; checker PASS
+2026-12-12 · 05 · done · desk web with calls and map; checker PASS (LiveKit mock only)
+2026-12-12 · 06 · done · theme, BigButton, permissions, onboarding, home; checker PASS (no device test)
+2026-12-12 · 07 · done · assist conversation screen; checker PASS (no device test)
+2026-12-12 · 08 · done · complaint flow with spoken confirm; checker PASS (no device test)
+2026-12-12 · 09 · done · LiveKit video call screen; checker PASS (no device/server test)
+2026-12-12 · 10 · done · a11y/error audit, open issues fixed, docs; checker PASS
+2026-12-12 · 01 · done · Render services live, health verified
+2026-12-12 · 99 · done · G1-G14 check; G3 partial; border + settings button fixes

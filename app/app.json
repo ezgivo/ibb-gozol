@@ -10,7 +10,8 @@
       "supportsTablet": true,
       "bundleIdentifier": "com.ezgialcicek.gozol",
       "infoPlist": {
-        "CFBundleDevelopmentRegion": "tr"
+        "CFBundleDevelopmentRegion": "tr",
+        "NSLocalNetworkUsageDescription": "GözOl, geliştirme sırasında yerel ağdaki bilgisayara bağlanır."
       }
     },
     "android": {
@@ -44,7 +45,33 @@
           "imageWidth": 200
         }
       ],
-      "expo-font"
+      "expo-font",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "GözOl gördüğünü anlatmak ve İBB görevlisine göstermek için kamerayı kullanır.",
+          "microphonePermission": "GözOl sorularını duymak ve İBB görevlisiyle konuşmak için mikrofonu kullanır."
+        }
+      ],
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "GözOl sorularını duymak ve İBB görevlisiyle konuşmak için mikrofonu kullanır.",
+          "speechRecognitionPermission": "GözOl sesini yazıya çevirmek için konuşma tanımayı kullanır."
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "GözOl nerede olduğunu söyleyebilmek, şikayete ve İBB aramasına konumunu eklemek için yalnızca uygulama açıkken konumunu kullanır.",
+          "locationAlwaysAndWhenInUsePermission": false,
+          "locationAlwaysPermission": false,
+          "locationFullAccuracyPermission": false,
+          "motionUsagePermission": false
+        }
+      ],
+      "@livekit/react-native-expo-plugin",
+      "@config-plugins/react-native-webrtc"
     ],
     "scheme": "gozol",
     "backgroundColor": "#000000"
