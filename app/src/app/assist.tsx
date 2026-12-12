@@ -7,10 +7,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BigButton } from '../components/BigButton';
 import { announce, focusFirst, isScreenReaderOn, say, stopSpeaking, useEscapeBack } from '../lib/a11y';
-import { ApiError, assistAsk, assistStart, type AssistResponse, type Oneri } from '../lib/api';
+import { ApiError, assistAsk, assistStart, type AssistResponse, type Konum, type Oneri } from '../lib/api';
 import { discard, takePicture, toUpload } from '../lib/camera';
 import { errorMessage, localIntent, type Intent } from '../lib/intent';
 import { useListen } from '../lib/listen';
+import { readLocation } from '../lib/location';
 import {
   CAMERA_DENIED_MESSAGE,
   canDescribe,
@@ -39,6 +40,9 @@ const PHOTO_MESSAGE = "Fotoğraf çekemedim. Konuş'a dokunup tekrar dene.";
 
 const NO_LISTEN_MESSAGE = 'Sesli dinleme kapalı: mikrofon ve konuşma tanıma iznini ayarlardan aç.';
 
+// A location reading is reused for this long, so each question does not wait for GPS.
+const LOCATION_MAX_AGE_MS = 30_000;
+
 // Mock mode is announced once per app run.
 let mockAnnounced = false;
 
@@ -66,6 +70,17 @@ export default function Assist() {
   const oneriRef = useRef<Oneri | null>(null);
   const opened = useRef(false);
   const micTold = useRef(false);
+  const locationRef = useRef<{ konum: Konum | null; at: number }>({ konum: null, at: 0 });
+
+  /** The latest location, read again when old. Never throws; readLocation has its own time limits. */
+  const currentLocation = async (): Promise<Konum | null> => {
+    const cached = locationRef.current;
+    if (cached.konum && Date.now() - cached.at < LOCATION_MAX_AGE_MS) return cached.konum;
+    const { konum } = await readLocation();
+    // Keep the last good reading when a new one fails.
+    if (konum) locationRef.current = { konum, at: Date.now() };
+    return konum ?? cached.konum;
+  };
 
   const dispatch = (event: PhaseEvent): Phase => {
     const next = nextPhase(phaseRef.current, event);
@@ -142,12 +157,15 @@ export default function Assist() {
     let uri: string | undefined;
     let reply: AssistResponse;
     try {
+      // The location is read while the photo is taken.
+      const locating = currentLocation();
       uri = await withTimeout(takePicture(camera.current), PHOTO_MS, PHOTO_MESSAGE, discard);
+      const konum = await locating;
       if (id !== runRef.current) return;
       reply =
         sessionRef.current && soru
-          ? await assistAsk(sessionRef.current, toUpload(uri), soru)
-          : await assistStart(toUpload(uri));
+          ? await assistAsk(sessionRef.current, toUpload(uri), soru, konum)
+          : await assistStart(toUpload(uri), konum);
     } catch (error) {
       if (error instanceof TimeoutError) {
         setCameraReady(false);

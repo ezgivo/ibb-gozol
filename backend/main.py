@@ -141,25 +141,37 @@ def health() -> dict[str, bool]:
     }
 
 
+def read_konum(raw: str | None) -> Konum | None:
+    """İsteğe bağlı konum (JSON). Bozuksa yok sayılır: yanıt konumsuz da verilir."""
+    if not raw:
+        return None
+    try:
+        return Konum.model_validate_json(raw)
+    except ValueError:
+        return None
+
+
 @app.post("/assist/start", dependencies=[Depends(rate_limit)])
-def assist_start(image: UploadFile = File()) -> AssistResponse:
+def assist_start(image: UploadFile = File(), konum: str | None = Form(None)) -> AssistResponse:
     data, media_type = read_image(image)
     session = store.create()
     try:
-        return assist.answer(session, data, media_type, ILK_SORU)
+        return assist.answer(session, data, media_type, ILK_SORU, read_konum(konum))
     except assist.AssistError:
         store.delete(session.id)
         raise
 
 
 @app.post("/assist/{session_id}/ask", dependencies=[Depends(rate_limit)])
-def assist_ask(session_id: str, image: UploadFile = File(), soru: str = Form()) -> AssistResponse:
+def assist_ask(
+    session_id: str, image: UploadFile = File(), soru: str = Form(), konum: str | None = Form(None)
+) -> AssistResponse:
     session = require_session(session_id)
     soru = soru.strip()
     if not soru or len(soru) > MAX_SORU_CHARS:
         raise HTTPException(400, "Soru boş ya da çok uzun.")
     data, media_type = read_image(image)
-    return assist.answer(session, data, media_type, soru)
+    return assist.answer(session, data, media_type, soru, read_konum(konum))
 
 
 @app.post("/complaints/draft", dependencies=[Depends(rate_limit)])
