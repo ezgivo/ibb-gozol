@@ -47,6 +47,9 @@ Ana ekran bozulmaz: YARDIM İSTE ve İBB ARA aynı kalır, ek özellikler KEŞFE
 - G34 Engelsiz rota: Kadıköy İskele → Moda Sahili, OpenStreetMap'teki rampa / hissedilebilir yüzey bilgisi + elle tamamlanan adımlar. (adım 47)
 - Faz 2 bitti: adım 48 + M2 (iPhone'da demo senaryosu iki kez, VoiceOver açık ve kapalı).
 
+## Faz 2.1 (deneme; beğenilirse canlıya)
+- G37 Ücretsiz Türkçe ses denemesi: açık kaynak Seda modeli Ezgi'nin Mac'inde çalışır, tünelle backend'e bağlanır; ses sırası ElevenLabs → Seda → iPhone sesi, varsayılan kapalı. Deniz ile yan yana dinleme testi; Ezgi beğenirse açılır. (adım 49)
+
 ## Faz 3 (sonra; çoğu önce plan sunar, Ezgi onaylar)
 - G16 Çevrim dışı yedek: internet yoksa cihaz üstü OCR (Apple Vision). (adım 21)
 - G18 Daha hızlı yanıt: akış halinde yanıt, ilk cümle hazır olunca okunur; ilk kelime < 3 sn. (adım 22)
