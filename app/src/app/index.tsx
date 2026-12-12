@@ -1,11 +1,11 @@
 import { CameraView } from 'expo-camera';
 import { Redirect, router, useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AppState, PanResponder, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BigButton } from '../components/BigButton';
-import { focusFirst, say } from '../lib/a11y';
+import { focusFirst, isScreenReaderOn, onScreenReaderChange, say } from '../lib/a11y';
 import {
   CAMERA_DENIED_MESSAGE,
   canDescribe,
@@ -15,8 +15,9 @@ import {
   type Statuses,
 } from '../lib/permissions';
 import { isOnboarded } from '../lib/storage';
+import { swipeHandlers } from '../lib/swipe';
 import type { ViewRef } from '../lib/view-ref';
-import { colors, fonts, INSET } from '../theme';
+import { BUTTON_RADIUS, colors, fonts, INSET } from '../theme';
 
 export default function Index() {
   const insets = useSafeAreaInsets();
@@ -26,6 +27,18 @@ export default function Index() {
   // The camera is mounted only while this screen is focused, so other screens (and LiveKit) can use it (K9).
   const [focused, setFocused] = useState(false);
   const helpRef = useRef<ViewRef>(null);
+  // Treated as on until known, so the swipe never competes with VoiceOver.
+  const [screenReader, setScreenReader] = useState(true);
+  // For sighted users; VoiceOver users have the KEŞFET button (G29).
+  const swipe = useMemo(
+    () => PanResponder.create(swipeHandlers(screenReader, () => router.push('/kesfet'))),
+    [screenReader],
+  );
+
+  useEffect(() => {
+    isScreenReaderOn().then(setScreenReader);
+    return onScreenReaderChange(setScreenReader);
+  }, []);
 
   useEffect(() => {
     isOnboarded().then(setOnboarded);
@@ -78,7 +91,10 @@ export default function Index() {
         </View>
       ) : null}
 
-      <View style={[styles.top, !cameraDenied && { height: height * 0.2 - INSET }, { paddingTop: insets.top }]}>
+      <View
+        {...swipe.panHandlers}
+        style={[styles.top, !cameraDenied && { height: height * 0.2 - INSET }, { paddingTop: insets.top }]}
+      >
         {cameraOn ? (
           <Text maxFontSizeMultiplier={1.6} style={styles.badge}>
             Kamera açık
@@ -112,6 +128,7 @@ export default function Index() {
           accessibilityHint="Kameranın gördüğünü anlatır ve sorularını yanıtlar."
           variant="yellow"
           titleSize={48}
+          radii={{ top: BUTTON_RADIUS, bottom: 24 }}
           onPress={askForHelp}
           style={styles.button}
         />
@@ -122,8 +139,19 @@ export default function Index() {
           accessibilityHint="İBB destek masasına görüntülü bağlanır."
           variant="blue"
           titleSize={48}
+          radii={{ top: 24, bottom: 24 }}
           onPress={() => router.push('/call')}
           style={styles.button}
+        />
+        <BigButton
+          title="KEŞFET"
+          accessibilityLabel="Keşfet"
+          accessibilityHint="İETT canlı otobüs saatleri ve diğer özellikler."
+          variant="white"
+          titleSize={34}
+          radii={{ top: 24, bottom: BUTTON_RADIUS }}
+          onPress={() => router.push('/kesfet')}
+          style={styles.explore}
         />
       </View>
     </View>
@@ -148,4 +176,5 @@ const styles = StyleSheet.create({
   settings: { minHeight: 64, padding: 8 },
   buttons: { flex: 1, padding: INSET, gap: INSET },
   button: { flex: 1 },
+  explore: { minHeight: 110 },
 });

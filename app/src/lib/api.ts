@@ -149,3 +149,24 @@ export function callLocation(id: string, konum: Konum): Promise<CallStatus> {
 export function callEnd(id: string): Promise<CallStatus> {
   return request(`/calls/${encodeURIComponent(id)}/end`, { method: 'POST' });
 }
+
+export type Durak = { kod: string; ad: string; yon: string; mesafe_m: number };
+
+export type Varis = { hat: string; dakika: number; yon: string };
+
+export type Arrivals = {
+  durak: string;
+  varislar: Varis[];
+  uyarilar: string[];
+  /** The whole answer as one Turkish sentence, for speaking. */
+  cumle: string;
+  eksik: boolean;
+};
+
+export function iettNearby(lat: number, lng: number): Promise<Durak[]> {
+  return request(`/iett/nearby?lat=${lat}&lng=${lng}`);
+}
+
+export function iettArrivals(durak: string): Promise<Arrivals> {
+  return request(`/iett/arrivals?durak=${encodeURIComponent(durak)}`);
+}

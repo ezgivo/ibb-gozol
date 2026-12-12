@@ -117,8 +117,9 @@ export default function Assist() {
     onText: (text) => {
       dispatch('heard');
       add({ from: 'user', text });
-      const intent = sessionRef.current ? localIntent(text, oneriRef.current) : null;
-      if (intent) act(intent);
+      const intent = localIntent(text, oneriRef.current);
+      // Keşfet needs no session; the others wait for the first description.
+      if (intent && (sessionRef.current || intent === 'explore')) act(intent);
       else turn(text);
     },
     onSilence: () => {
@@ -221,6 +222,11 @@ export default function Assist() {
     router.push({ pathname: '/call', params: session_id ? { session_id } : {} });
   };
 
+  const openExplore = () => {
+    interrupt('reset');
+    router.push('/kesfet');
+  };
+
   const openProfile = () => {
     interrupt('reset');
     router.push('/profile');
@@ -234,6 +240,7 @@ export default function Assist() {
   const act = (intent: Intent) => {
     if (intent === 'complaint') openComplaint();
     else if (intent === 'call') openCall();
+    else if (intent === 'explore') openExplore();
     else close();
   };
 

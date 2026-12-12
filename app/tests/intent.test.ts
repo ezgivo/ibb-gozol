@@ -55,3 +55,10 @@ test('hata mesajları Türkçe', () => {
   assert.equal(errorMessage(new ApiError('Oturum bulunamadı.', 404)), 'Oturum bulunamadı.');
   assert.match(errorMessage(new TypeError('boom')), /ters gitti/);
 });
+
+test('"keşfet" Keşfet ekranını açar', () => {
+  for (const text of ['Keşfet.', 'keşfet aç', "Keşfet'i aç"]) {
+    assert.equal(localIntent(text, null), 'explore', text);
+  }
+  assert.equal(localIntent('bu sokağı keşfetmek istiyorum', null), null);
+});

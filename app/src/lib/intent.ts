@@ -1,7 +1,7 @@
 // Pure helpers for what the user says and what goes wrong. Tested with Node.
 import { ApiError, NetworkError, type Oneri } from './api.ts';
 
-export type Intent = 'complaint' | 'call' | 'end';
+export type Intent = 'complaint' | 'call' | 'explore' | 'end';
 
 /** Turkish lower case without punctuation; "İBB'yi" becomes "ibbyi". */
 function normalize(text: string): string {
@@ -29,6 +29,7 @@ export function yesNo(text: string): 'yes' | 'no' | null {
 
 const COMPLAINT = /(^| )şikayet (etmek istiyorum|etmeyi istiyorum|edelim|et$|oluştur( |$)|oluşturalım)/;
 const CALL = /(^| )([iı]bb|[iı] b b) ?(yi )?(ara|arayın|arayalım|arar mısın|aramak istiyorum)( |$)/;
+const EXPLORE = /^keşfeti? ?(aç)?$/;
 const END = /^(tamam )?(çok )?(bitti|bitir|kapat|teşekkürler|teşekkür ederim)( teşekkürler)?$/;
 
 /** What the app can do by itself, without asking the AI. */
@@ -37,6 +38,7 @@ export function localIntent(text: string, oneri: Oneri | null): Intent | null {
   if (COMPLAINT.test(said)) return 'complaint';
   if (CALL.test(said)) return 'call';
   if (END.test(said)) return 'end';
+  if (EXPLORE.test(said)) return 'explore';
   if (yesNo(text) === 'yes') {
     if (oneri === 'sikayet') return 'complaint';
     if (oneri === 'ibb_ara') return 'call';
