@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import type { Arrivals, Varis } from '../src/lib/api.ts';
-import { changes, NO_BUS_MESSAGE, NO_STOP_MESSAGE, rowLabel, rowText, stopLabel, stopText } from '../src/lib/iett.ts';
+import { changes, NO_BUS_MESSAGE, NO_STOP_MESSAGE, rowLabel, rowText, stopLabel, stopText } from '../src/lib/iett/text.ts';
 
 const bus = (hat: string, dakika: number): Varis => ({ hat, dakika, yon: '' });
 

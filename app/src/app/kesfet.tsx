@@ -22,8 +22,8 @@ const ENTRIES: Entry[] = [
   { title: 'İETT Canlı', subtitle: 'Yakındaki durağa kaç dakikada otobüs gelir', variant: 'yellow', href: '/iett' },
   { title: 'Neredeyim?', subtitle: 'Sokak, mahalle, en yakın durak', variant: 'white', href: '/nerede' },
   { title: 'Şikayetlerim', subtitle: 'Gönderdiğin şikayetlerin durumu', variant: 'white', href: '/sikayetlerim' },
-  { title: 'Engelsiz rotalar', subtitle: 'Rampa ve hissedilebilir yüzeyli yollar', variant: 'blue', href: '/rotalar?tur=engelsiz' },
-  { title: 'Sesli gezi rotaları', subtitle: 'Sultanahmet ve Kadıköy–Moda', variant: 'blue', href: '/rotalar?tur=gezi' },
+  { title: 'Engelsiz rotalar', subtitle: 'Yakındaki örnek rotalar, Google Maps ile', variant: 'blue', href: '/rotalar?tur=engelsiz' },
+  { title: 'Betimlemeli Şehir Turları', subtitle: 'Beyazıt, Sultanahmet, Galata, Üsküdar, Kadıköy', variant: 'blue', href: '/rotalar?tur=gezi' },
 ];
 
 export default function Kesfet() {

@@ -6,28 +6,44 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BigButton } from '../components/BigButton';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { announce, focusFirst, useEscapeBack } from '../lib/a11y';
-import { routes, type Route } from '../lib/api';
+import { routes, type TourRoute } from '../lib/api';
 import { errorMessage } from '../lib/intent';
+import { readPosition } from '../lib/location';
+import { distanceText, sortByDistance } from '../lib/routes';
 import type { ViewRef } from '../lib/view-ref';
 import { BUTTON_RADIUS, colors, fonts, INSET } from '../theme';
 
 const LOADING = 'Rotalar yükleniyor…';
+const EMPTY = 'Şu an rota bulunamadı.';
+
+type Row = { id: string; ad: string; ozet: string };
 
 export default function Rotalar() {
   const { tur } = useLocalSearchParams<{ tur?: string }>();
   const accessible = tur === 'engelsiz';
   const insets = useSafeAreaInsets();
   const goBack = useEscapeBack();
-  const [list, setList] = useState<Route[]>([]);
+  const [list, setList] = useState<Row[]>([]);
   const [message, setMessage] = useState<string | null>(LOADING);
   const firstRef = useRef<ViewRef>(null);
 
   const load = useCallback(async () => {
     setMessage(LOADING);
     try {
-      const all = await routes();
-      setList(all.filter((route) => route.tur === (accessible ? 'engelsiz' : 'gezi')));
-      setMessage(null);
+      // The position is read alongside, so the order does not change under VoiceOver's focus.
+      const [all, here] = await Promise.all([routes(), accessible ? readPosition() : null]);
+      const rows: Row[] =
+        accessible
+          ? sortByDistance(all, here).map(({ route, metres }) => ({
+              id: route.id,
+              ad: route.ad,
+              ozet: metres === null ? route.ozet : `${route.ozet}. Başlangıca ${distanceText(metres)}`,
+            }))
+          : // An older server sends tours without a meeting point: they cannot be opened.
+            all.filter((route): route is TourRoute => route.tur === 'gezi' && !!route.bulusma);
+      setList(rows);
+      setMessage(rows.length ? null : EMPTY);
+      if (!rows.length) announce(EMPTY);
     } catch (error) {
       const text = errorMessage(error);
       setMessage(text);
@@ -44,7 +60,7 @@ export default function Rotalar() {
   return (
     <View style={[styles.screen, { paddingTop: insets.top + 8 }]} onAccessibilityEscape={goBack}>
       <ScreenHeader
-        title={accessible ? 'Engelsiz rotalar' : 'Gezi rotaları'}
+        title={accessible ? 'Engelsiz rotalar' : 'Betimlemeli Şehir Turları'}
         backHint="Keşfet ekranına döner."
         onBack={goBack}
       />
@@ -72,7 +88,7 @@ export default function Rotalar() {
             title={route.ad}
             subtitle={route.ozet}
             accessibilityLabel={route.ad}
-            accessibilityHint={`${route.ozet}. Rotayı açar.`}
+            accessibilityHint={`${route.ozet}. ${accessible ? 'Rotayı' : 'Turu'} açar.`}
             variant="blue"
             titleSize={28}
             radii={{ top: 28, bottom: index === list.length - 1 ? BUTTON_RADIUS : 28 }}

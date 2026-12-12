@@ -1,17 +1,17 @@
 // Texts of the İETT Canlı screen (G28). No React Native imports: tested with Node.
-import type { Arrivals, Durak, Varis } from './api.ts';
+import type { Arrivals, Durak, Varis } from '../api.ts';
 
 export const NO_STOP_MESSAGE = '500 metre içinde durak bulamadım.';
 export const NO_BUS_MESSAGE = 'Şu an yaklaşan otobüs görünmüyor.';
 
 /** "500T · 4 dk" */
-export function rowText({ hat, dakika }: Varis): string {
-  return `${hat} · ${dakika} dk`;
+export function rowText({ hat, dakika, yaklasik }: Varis): string {
+  return `${hat} · ${yaklasik ? 'yaklaşık ' : ''}${dakika} dk`;
 }
 
 /** What VoiceOver reads for a row: "dk" would be spelled out. */
-export function rowLabel({ hat, dakika }: Varis): string {
-  return `${hat}, ${dakika} dakika sonra`;
+export function rowLabel({ hat, dakika, yaklasik }: Varis): string {
+  return `${hat}, ${yaklasik ? 'yaklaşık ' : ''}${dakika} dakika sonra`;
 }
 
 /** "FABRİKALAR · MASLAK yönü · 80 m" */
@@ -36,7 +36,10 @@ export function changes(heard: Arrivals | null, next: Arrivals): string | null {
   const after = soonest(next.varislar);
   const lines = [...after]
     .filter(([hat, minutes]) => before.get(hat) !== minutes)
-    .map(([hat, minutes]) => `${hat} ${minutes} dakika`);
+    .map(([hat, minutes]) => {
+      const rough = next.varislar.some((a) => a.hat === hat && a.yaklasik);
+      return `${hat} ${rough ? 'yaklaşık ' : ''}${minutes} dakika`;
+    });
   const parts: string[] = [];
   if (lines.length) parts.push(`${lines.join(', ')} sonra geliyor.`);
   else if (!after.size && before.size) parts.push(NO_BUS_MESSAGE);

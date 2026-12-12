@@ -3,7 +3,7 @@
 from datetime import datetime
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field, computed_field
+from pydantic import BaseModel, Field, computed_field, model_validator
 
 Oneri = Literal["yok", "sikayet", "ibb_ara"]
 Guven = Literal["yuksek", "dusuk"]
@@ -28,6 +28,30 @@ class ModelTurn(BaseModel):
     kritik_mi: bool
     guven: Guven
     zor_mu: bool
+    durak_kodu: str | None = None  # Görüntüdeki durak tabelasından okunan kod.
+
+
+class IettDurak(BaseModel):
+    kod: str = Field(max_length=12)
+    ad: str = Field(max_length=100)
+    yon: str = Field(max_length=100)
+    mesafe_m: int | None = None  # Tabeladan okunan durakta yok.
+
+
+class IettVaris(BaseModel):
+    hat: str = Field(max_length=12)
+    dakika: int = Field(ge=0, le=600)
+    yaklasik: bool = True
+    yon: str = Field(default="", max_length=100)
+
+
+class IettVerisi(BaseModel):
+    """Telefonun İETT'den aldığı veri (G37); sunucu İETT'ye gitmez."""
+
+    durak: IettDurak | None = None
+    varislar: list[IettVaris] = Field(default_factory=list, max_length=10)
+    uyarilar: list[Annotated[str, Field(max_length=300)]] = Field(default_factory=list, max_length=10)
+    hata: str | None = Field(default=None, max_length=200)
 
 
 class AssistResponse(BaseModel):
@@ -40,6 +64,7 @@ class AssistResponse(BaseModel):
     model: str
     sure_ms: int
     mock: bool
+    durak_kodu: str | None = None  # Uygulama durak indeksiyle doğrulamadan kullanmaz.
 
 
 class ComplaintDraft(BaseModel):
@@ -60,6 +85,7 @@ class Konum(BaseModel):
 
 class TtsRequest(BaseModel):
     metin: str
+    kullanim: Literal["sohbet", "sikayet", "tur"] | None = None
 
 
 class DraftRequest(BaseModel):
@@ -205,28 +231,19 @@ class Alerts(BaseModel):
     duyurular: list[Duyuru]
 
 
-class RouteStop(BaseModel):
-    ad: str = Field(min_length=1)
-    lat: float = Field(ge=-90, le=90)
-    lng: float = Field(ge=-180, le=180)
-    tanitim: str = Field(min_length=1)
-
-
 class RoutePlace(BaseModel):
     ad: str = Field(min_length=1)
     lat: float = Field(ge=-90, le=90)
     lng: float = Field(ge=-180, le=180)
 
 
-class RouteStep(BaseModel):
-    """Engelsiz rotanın bir adımı; lat/lng adımın bittiği nokta."""
-
-    tarif: str = Field(min_length=1)
-    mesafe_m: int = Field(gt=0)
-    notlar: list[str]
-    kaynak: Literal["osm", "elle"]  # "elle": haritada olmayan bilgiyi elle tamamlayan adım
+class RouteStop(BaseModel):
+    ad: str = Field(min_length=1)
     lat: float = Field(ge=-90, le=90)
     lng: float = Field(ge=-180, le=180)
+    betimleme: str = Field(min_length=1)  # çevre ve yapı
+    bilgi: str = Field(min_length=1)  # kısa tarih bilgisi
+    kaynak: str = Field(min_length=1)  # inceleme için; uygulama göstermez, okumaz
 
 
 class TourRoute(BaseModel):
@@ -234,17 +251,28 @@ class TourRoute(BaseModel):
     tur: Literal["gezi"]
     ad: str
     ozet: str
-    duraklar: list[RouteStop] = Field(min_length=2)
+    bulusma: RoutePlace  # "Google Maps ile Git" hedefi
+    duraklar: list[RouteStop] = Field(min_length=3, max_length=5)
 
 
 class AccessibleRoute(BaseModel):
+    """Engelsiz rota: iki nokta. Yolu Google Maps çizer; saha bilgisini İBB doğrulayacak."""
+
     id: str
     tur: Literal["engelsiz"]
     ad: str
     ozet: str
-    uyari: str
     baslangic: RoutePlace
-    adimlar: list[RouteStep] = Field(min_length=1)
+    varis: RoutePlace
+    dogrulandi: bool = False  # sahada doğrulandı mı; değilse uygulama notlar'ı okumaz
+    yuruyus_dk: int | None = Field(default=None, gt=0)
+    notlar: list[str] = []
+
+    @model_validator(mode="after")
+    def walking_time_needs_verification(self):
+        if self.yuruyus_dk is not None and not self.dogrulandi:
+            raise ValueError("yuruyus_dk yalnızca dogrulandi=true iken verilebilir")
+        return self
 
 
 Route = Annotated[TourRoute | AccessibleRoute, Field(discriminator="tur")]

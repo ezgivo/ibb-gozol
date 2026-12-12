@@ -25,7 +25,7 @@ Render uyuyup uyanınca bellekteki şikayetler sıfırlanır, 6 hazır şikayet 
 | 1:50–2:15 | Masada yeni şikayeti aç → ekibi seç → **Onayla ve aktar** | Fotoğraf, konum, haritada iğne "Onaylandı" |
 | 2:15–2:30 | Telefonda **KEŞFET** › **Şikayetlerim** ("Şikayetim ne oldu?") | "… numaralı şikayetin onaylandı, … ekibine iletildi" |
 | 2:30–2:50 | Geri → **İETT Canlı** | En yakın duraklar ve gelen otobüsler |
-| 2:50–3:15 | Geri → **Sesli gezi rotaları** → Sultanahmet → **ROTAYI DİNLE** → **DURDUR** | İlk durağın anlatımı |
+| 2:50–3:15 | Geri → **Betimlemeli Şehir Turları** → Sultanahmet → **SESLİ DİNLE** → **DURDUR** | İlk durağın anlatımı |
 | 3:15–3:50 | Ana ekrana dön → **İBB ARA** → masada **Kabul et** | Canlı görüntü, ses ve haritada konum |
 | 3:50–4:00 | **ARAMAYI BİTİR** → Bitir; kapanış cümlesi | |
 

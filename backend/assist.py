@@ -13,7 +13,7 @@ from pydantic import BaseModel, ValidationError
 import iett
 from config import settings
 from prompts import assist_system
-from schemas import AssistResponse, Konum, ModelTurn
+from schemas import AssistResponse, IettVerisi, Konum, ModelTurn
 from sessions import Session, store
 
 log = logging.getLogger("uvicorn.error")
@@ -24,6 +24,22 @@ TRAFIK = re.compile(r"\b(trafik|karşıya|yaya geçidi|kavşak|araç|araba|kırm
 # İETT yanıtında varış saatinden söz eden cümlede "trafik" ve "araç" tehlike sayılmaz; diğer kelimeler sayılır.
 VARIS_CUMLESI = re.compile(r"dakika|ne zaman|kaçta|\bsefer|canlı")
 VARIS_SOZU = re.compile(r"\b(trafik|araç)\w*")
+# Varış saati iddiaları: telefonun verisinde olmayan hiçbir süre ya da saat okunmaz (G37).
+SAAT = re.compile(r"\b(\d{1,2})[.:](\d{2})\b")
+SAYI_SOZU = "bir|iki|üç|dört|beş|altı|yedi|sekiz|dokuz|on|yirmi|otuz|kırk|elli|altmış|yetmiş|seksen|doksan|yarım"
+SAYI = rf"(?:\d+|(?:{SAYI_SOZU})\b)"
+AYRAC = r"\s*(?:(?:,|-|–|ve\b|veya\b|ya da\b|ile\b|ila\b)\s*(?:sonra(?:ki)?\b\s*(?:da\b\s*)?)?)?"
+# "12, sonra 4 dakika" gibi listelerde her sayı denetlenir. "500T" gibi hat adları harf yüzünden listeye girmez.
+DAKIKA = re.compile(rf"(?<![\w.:])({SAYI}(?:{AYRAC}{SAYI})*)\s*(?:dakika|dk\b)")
+SAAT_SURESI = re.compile(rf"\b(?:\d+|{SAYI_SOZU})\s*saat\b")
+# "saat on beşte", "saat 15'te"; "saat 2 yönünde" bir yöndür.
+SAAT_KACTA = re.compile(
+    rf"\bsaat\s+(?:(?:\d+(?![\d.:])|(?:{SAYI_SOZU})(?:'?(?:de|da|te|ta|e|a|ye|ya|i|ı|u|ü))?\b)(?:\s*(?:ve|,|-)?\s*))+"
+    r"(?P<yon>yön|hiza)?"
+)
+VARIS_SORUSU = re.compile(r"ne zaman|kaçta|kaç dakika|otobüs|metrobüs|\d")
+OTOBUS_YOK = "Şu an yaklaşan otobüs görünmüyor."
+BASKA_HAT = "Başka bir hattı sormak ister misin?"
 TURN_FORMAT = {"format": {"type": "json_schema", "schema": anthropic.transform_schema(ModelTurn)}}
 
 FALLBACK = ModelTurn(
@@ -81,8 +97,9 @@ def _fold(text: str) -> str:
 class TurnTools:
     """Bir mesaj boyunca araç çağrıları. Haiku ve Sonnet aynı sınırı ve sonuçları paylaşır."""
 
-    def __init__(self, konum: Konum | None) -> None:
+    def __init__(self, konum: Konum | None, enabled: bool = True) -> None:
         self.konum = konum
+        self.enabled = enabled  # False: telefon veriyi gönderdi, sunucu İETT'ye gitmez.
         self.results: dict[str, dict] = {}
 
     def run(self, name: str, args: dict) -> dict:
@@ -158,15 +175,64 @@ def konum_text(konum: Konum | None) -> str:
     return f"[Konum: {konum.adres}{dogruluk}]"
 
 
+def iett_text(veri: IettVerisi) -> str:
+    return f"[İETT verisi: {veri.model_dump_json(exclude_none=True)}]"
+
+
+def iett_cumle(veri: IettVerisi) -> str:
+    """Model olmadan, yalnızca veriden kurulan yanıt."""
+    if veri.hata:
+        return veri.hata
+    ilk: dict[str, str] = {}  # Sıralı listede bir hattın ilki en yakınıdır.
+    for v in veri.varislar:
+        ilk.setdefault(v.hat, f"{v.hat} {'yaklaşık ' if v.yaklasik else ''}{v.dakika} dakika")
+    first = f"{', '.join(ilk.values())} sonra geliyor." if ilk else OTOBUS_YOK
+    return " ".join([first, *veri.uyarilar])
+
+
+def _invented_time(text: str, veri: IettVerisi) -> bool:
+    text = _fold(text)
+    source = _fold(" ".join([*veri.uyarilar, veri.hata or ""]))
+    minutes = {v.dakika for v in veri.varislar} | _minutes(source)
+    clocks = {(int(h), m) for h, m in SAAT.findall(source)}
+    return (
+        not _minutes(text) <= minutes
+        or any((int(h), m) not in clocks for h, m in SAAT.findall(text))
+        or any(found not in source for found in SAAT_SURESI.findall(text))
+        or any(not found["yon"] for found in SAAT_KACTA.finditer(text))
+    )
+
+
+def _minutes(text: str) -> set[int | str]:
+    """"dakika"dan önceki bütün sayılar. Yazıyla söylenen sayı metin olarak kalır, veride eşi olmaz."""
+    return {
+        int(n) if n.isdigit() else n for found in DAKIKA.findall(text) for n in re.findall(SAYI, found)
+    }
+
+
+def _keep_to_data(turn: ModelTurn, soru: str, veri: IettVerisi) -> ModelTurn:
+    """Veride olmayan süre söylenmişse ya da veri alınamadığı halde hata söylenmemişse yanıtı veriden kurar."""
+    said = f"{turn.metin} {turn.devam_sorusu}"
+    missing_error = veri.hata and veri.hata not in said and VARIS_SORUSU.search(_fold(soru))
+    if not missing_error and not _invented_time(said, veri):
+        return turn
+    return turn.model_copy(update={"metin": iett_cumle(veri), "devam_sorusu": "" if veri.hata else BASKA_HAT})
+
+
 def _build_messages(
-    session: Session, frame: bytes, media_type: str, soru: str, konum: Konum | None = None
+    session: Session,
+    frame: bytes,
+    media_type: str,
+    soru: str,
+    konum: Konum | None = None,
+    veri: IettVerisi | None = None,
 ) -> list[dict]:
     messages = [{"role": turn["rol"], "content": turn["metin"]} for turn in session.turns]
     image = {
         "type": "image",
         "source": {"type": "base64", "media_type": media_type, "data": base64.b64encode(frame).decode()},
     }
-    text = f"{konum_text(konum)}\n{soru}"
+    text = "\n".join([konum_text(konum), *([iett_text(veri)] if veri else []), soru])
     messages.append({"role": "user", "content": [image, {"type": "text", "text": text}]})
     return messages
 
@@ -225,8 +291,10 @@ def _converse(model: str, system: str, messages: list[dict], tools: TurnTools) -
     used = 0
     while True:
         # output_format değil: SDK, tool_use yanındaki düz metni de şemaya göre doğrulamaya çalışıp hata verir.
-        extra: dict = {"tools": TOOLS, "output_config": TURN_FORMAT}
-        if used >= MAX_TOOL_CALLS:
+        extra: dict = {"output_config": TURN_FORMAT}
+        if settings.iett_server_tools and tools.enabled:
+            extra["tools"] = TOOLS
+        if "tools" in extra and used >= MAX_TOOL_CALLS:
             extra["tool_choice"] = {"type": "none"}
         response = _request(model, system, messages, 1500, **extra)
         if response is None or response.stop_reason == "refusal":
@@ -283,23 +351,32 @@ def answer(
     soru: str,
     konum: Konum | None = None,
     profil: list[str] | None = None,
+    veri: IettVerisi | None = None,
 ) -> AssistResponse:
     started = time.monotonic()
     store.add_frame(session.id, frame)
     mock = settings.ai_mock
-    tools = TurnTools(konum)
+    server_tools = settings.iett_server_tools and veri is None
+    tools = TurnTools(konum, enabled=server_tools)
     if mock:
         turn, model = MOCK, "mock"
     else:
-        messages = _build_messages(session, frame, media_type, soru, konum)
-        system = assist_system(profil or [], durak_teklifi=konum is not None and not iett.unreachable())
+        messages = _build_messages(session, frame, media_type, soru, konum, veri)
+        offer = konum is not None and not (server_tools and iett.unreachable())
+        system = assist_system(profil or [], durak_teklifi=offer, araclar=server_tools)
         turn, model = _ask_models(system, messages, tools)
-    turn = _apply_rules(turn, soru, otobus=bool(tools.results))
+    if veri:
+        turn = _keep_to_data(turn, soru, veri)
+    kod = (turn.durak_kodu or "").strip()
+    turn = turn.model_copy(update={"durak_kodu": kod if re.fullmatch(r"\d{1,8}", kod) else None})
+    turn = _apply_rules(turn, soru, otobus=veri is not None or bool(tools.results))
     store.add_turn(session.id, "user", soru)
     store.add_turn(session.id, "assistant", f"{turn.metin} {turn.devam_sorusu}")
+    sure_ms = int((time.monotonic() - started) * 1000)
+    log.info("assist turn model=%s sure_ms=%d", model, sure_ms)
     return AssistResponse(
         session_id=session.id,
-        sure_ms=int((time.monotonic() - started) * 1000),
+        sure_ms=sure_ms,
         model=model,
         mock=mock,
         **turn.model_dump(exclude={"zor_mu"}),

@@ -6,8 +6,18 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BigButton } from '../components/BigButton';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { focusFirst, say, stopSpeaking, useEscapeBack } from '../lib/a11y';
-import { iettArrivals, iettNearby, type Arrivals, type Durak } from '../lib/api';
-import { changes, NO_BUS_MESSAGE, NO_STOP_MESSAGE, rowLabel, rowText, stopLabel, stopText } from '../lib/iett';
+import type { Arrivals, Durak } from '../lib/api';
+import {
+  changes,
+  iett,
+  NO_BUS_MESSAGE,
+  NO_STOP_MESSAGE,
+  rowLabel,
+  rowText,
+  stopLabel,
+  stopText,
+  UNREACHABLE,
+} from '../lib/iett';
 import { errorMessage } from '../lib/intent';
 import { readLocation } from '../lib/location';
 import { openSettings } from '../lib/permissions';
@@ -19,6 +29,8 @@ const SEARCHING = 'Yakındaki duraklar aranıyor…';
 const ASKING = 'Otobüsler soruluyor…';
 const LOCATION_DENIED = 'Konum izni kapalı. Durakları bulmam için ayarlardan konum iznini aç.';
 const NO_LOCATION = "Konumunu alamadım. Tekrar oku'ya dokun.";
+// The İBB open data licence asks for the source and no impression of official approval.
+const SOURCE = 'Veri kaynağı: İBB Açık Veri, İETT web servisi. Süreler tahminidir, resmî İETT tahmini değildir.';
 
 export default function Iett() {
   const insets = useSafeAreaInsets();
@@ -54,8 +66,12 @@ export default function Iett() {
   const load = async (id: number, kod: string, aloud: boolean) => {
     busyRef.current = true;
     try {
-      const next = await iettArrivals(kod);
+      const next = await iett.arrivals(kod);
       if (id !== runRef.current) return;
+      if (!next) {
+        tell(UNREACHABLE);
+        return;
+      }
       setArrivals(next);
       setMessage(null);
       // A refresh never cuts off speech: the change is told at the next one.
@@ -97,16 +113,7 @@ export default function Iett() {
       tell(location.denied ? LOCATION_DENIED : NO_LOCATION);
       return;
     }
-    let found: Durak[];
-    try {
-      found = await iettNearby(location.konum.lat, location.konum.lng);
-    } catch (error) {
-      if (id !== runRef.current) return;
-      busyRef.current = false;
-      tell(errorMessage(error));
-      return;
-    }
-    if (id !== runRef.current) return;
+    const found = iett.nearby(location.konum.lat, location.konum.lng);
     if (!found.length) {
       busyRef.current = false;
       tell(NO_STOP_MESSAGE);
@@ -242,6 +249,10 @@ export default function Iett() {
             ))}
           </View>
         ) : null}
+
+        <Text maxFontSizeMultiplier={1.8} style={styles.source}>
+          {SOURCE}
+        </Text>
       </ScrollView>
 
       <BigButton
@@ -302,5 +313,6 @@ const styles = StyleSheet.create({
   },
   alertTitle: { color: colors.yellow, fontFamily: fonts.extraBold, fontSize: 20 },
   alertText: { color: colors.white, fontFamily: fonts.regular, fontSize: 19 },
+  source: { color: colors.textMuted, fontFamily: fonts.regular, fontSize: 16, paddingHorizontal: 4 },
   again: { minHeight: 110 },
 });

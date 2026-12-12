@@ -1,7 +1,8 @@
 import * as Location from 'expo-location';
 
 import type { Konum } from './api';
-import { placeLabel } from './complaint-text';
+import { fullPlaceLabel, placeLabel } from './complaint-text';
+import { createLocationCache } from './location-cache';
 
 type Address = Parameters<typeof placeLabel>[0];
 
@@ -59,4 +60,22 @@ export async function readLocation({
   } catch {
     return { konum: null, denied: false };
   }
+}
+
+/** The chat's location: read in the background, kept in memory. Never shows a permission prompt. */
+export const recentLocation = createLocationCache(
+  async () => (await readLocation({ ask: false, label: fullPlaceLabel })).konum,
+);
+
+/** A quick position for sorting and Maps links. null when denied or not found in time; never throws. */
+export async function readPosition(): Promise<{ lat: number; lng: number } | null> {
+  const read = async () => {
+    const permission = await Location.requestForegroundPermissionsAsync();
+    if (!permission.granted) return null;
+    const position =
+      (await Location.getLastKnownPositionAsync({ maxAge: 30_000, requiredAccuracy: 50 })) ??
+      (await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }));
+    return { lat: position.coords.latitude, lng: position.coords.longitude };
+  };
+  return within(read(), FIX_TIMEOUT_MS);
 }

@@ -2,20 +2,29 @@ import {
   AudioSession,
   isTrackReference,
   LiveKitRoom,
+  useConnectionState,
   useRemoteParticipants,
   useTracks,
   VideoTrack,
 } from '@livekit/react-native';
 import * as Haptics from 'expo-haptics';
 import { Stack, useLocalSearchParams } from 'expo-router';
-import { Track } from 'livekit-client';
+import { ConnectionState, Track } from 'livekit-client';
 import { useEffect, useRef, useState } from 'react';
 import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BigButton } from '../components/BigButton';
-import { focusFirst, say, useEscapeBack } from '../lib/a11y';
+import {
+  focusFirst,
+  isScreenReaderOn,
+  playCallAnnouncement,
+  say,
+  stopSpeaking,
+  useEscapeBack,
+} from '../lib/a11y';
 import { ApiError, callCreate, callEnd, callLocation, callStatus, type CallCreated } from '../lib/api';
+import { createCallFeedback, type CallFeedbackDeps } from '../lib/call-feedback';
 import { errorMessage } from '../lib/intent';
 import { readLocation } from '../lib/location';
 import { getStatuses, openSettings, requestPermission } from '../lib/permissions';
@@ -27,14 +36,13 @@ const LOCATION_MS = 15_000;
 const WAIT_LIMIT_MS = 10 * 60 * 1000;
 
 const STARTING = 'Arama başlatılıyor…';
-const CALLING = 'İBB destek masası aranıyor.';
 const CONNECTED = 'İBB destek masasına bağlandın.';
 const NOT_READY = 'Görüntülü arama servisi henüz hazır değil.';
 const CAMERA_DENIED = 'Kamera izni kapalı. Görüntülü arama için ayarlardan kamera iznini aç.';
 const MIC_DENIED = 'Mikrofon izni kapalı: görevli seni duyamaz.';
 const NO_LOCATION = 'Konumun paylaşılamadı.';
 const FAILED = 'Görüşme bağlantısı kurulamadı.';
-const LOST = 'Görüşme bağlantısı koptu.';
+const LOST = 'Görüşme bağlantısı koptu. Arama sona erdi.';
 const STAFF_LEFT = 'Görevli görüşmeden ayrıldı. Arama sona erdi.';
 const OVER = 'Arama sona erdi.';
 const NO_ANSWER = 'Görevli yanıt vermedi. Lütfen daha sonra tekrar dene.';
@@ -42,20 +50,49 @@ const NO_ANSWER = 'Görevli yanıt vermedi. Lütfen daha sonra tekrar dene.';
 /** 'blocked' means there is no call: only the message and a way back. */
 type Phase = 'starting' | 'waiting' | 'connected' | 'blocked';
 
+const feedbackDeps: CallFeedbackDeps = {
+  screenReaderOn: isScreenReaderOn,
+  playAnnouncement: playCallAnnouncement,
+  // During a call LiveKit owns the audio session, so the iOS voice is used.
+  say: (text) => say(text, { systemVoice: true }),
+  stopSpeaking,
+  haptic: (kind) => {
+    const { Success, Warning } = Haptics.NotificationFeedbackType;
+    const play = () => Haptics.notificationAsync(kind === 'join' ? Success : Warning).catch(() => {});
+    // iOS mutes haptics while the mic records: at the end, wait for the room to let go of it.
+    if (kind === 'join') play();
+    else setTimeout(play, 500);
+  },
+};
+
 const clock = (seconds: number) =>
   [Math.floor(seconds / 60), seconds % 60].map((n) => String(n).padStart(2, '0')).join(':');
 
-/** Own camera full screen; reports when the staff member who joined has left. */
-function Stage({ onStaffLeft }: { onStaffLeft: () => void }) {
+type StageProps = {
+  onStaffJoined: () => void;
+  onStaffLeft: () => void;
+  onReconnecting: (reconnecting: boolean) => void;
+};
+
+/** Own camera full screen; reports the staff member joining and leaving, and a lost connection. */
+function Stage({ onStaffJoined, onStaffLeft, onReconnecting }: StageProps) {
   const tracks = useTracks([Track.Source.Camera]);
   const own = tracks.filter(isTrackReference).find((track) => track.participant.isLocal);
   const remotes = useRemoteParticipants().length;
+  const connection = useConnectionState();
+  const reconnecting =
+    connection === ConnectionState.Reconnecting || connection === ConnectionState.SignalReconnecting;
   const joined = useRef(false);
 
   useEffect(() => {
-    if (remotes > 0) joined.current = true;
-    else if (joined.current) onStaffLeft();
-  }, [remotes]);
+    if (remotes > 0) {
+      if (!joined.current) onStaffJoined();
+      joined.current = true;
+      // A full reconnect empties the room for a moment: that is not the staff leaving.
+    } else if (joined.current && connection === ConnectionState.Connected) onStaffLeft();
+  }, [remotes, connection]);
+
+  useEffect(() => onReconnecting(reconnecting), [reconnecting]);
 
   // The video mounts anew when the track changes: VideoTrack keeps its first track id.
   return own ? <VideoTrack key={own.publication.trackSid} trackRef={own} style={StyleSheet.absoluteFill} /> : null;
@@ -77,11 +114,13 @@ export default function Call() {
   const audioStarted = useRef(false);
   const closed = useRef(false);
   const asking = useRef(false);
+  const feedback = useRef<ReturnType<typeof createCallFeedback>>(null);
 
   /** Ends the call on the server and stops the audio session, only once. */
   const release = (): boolean => {
     if (closed.current) return false;
     closed.current = true;
+    feedback.current?.('ended');
     if (callId.current) callEnd(callId.current).catch(() => {});
     if (audioStarted.current) AudioSession.stopAudioSession().catch(() => {});
     return true;
@@ -136,10 +175,10 @@ export default function Call() {
       setShared(konum !== null);
       setJoin({ ...created, audio: microphone === 'granted' });
       setPhase('waiting');
-      // During a call LiveKit owns the audio session, so the iOS voice is used.
-      say([CALLING, microphone === 'granted' ? '' : MIC_DENIED, konum ? '' : NO_LOCATION].filter(Boolean).join(' '), {
-        systemVoice: true,
-      });
+      feedback.current?.(
+        'waiting',
+        [microphone === 'granted' ? '' : MIC_DENIED, konum ? '' : NO_LOCATION].filter(Boolean).join(' '),
+      );
     } catch (error) {
       if (!closed.current) block(callId.current ? FAILED : errorMessage(error));
     }
@@ -175,6 +214,7 @@ export default function Call() {
 
   useEffect(() => {
     closed.current = false;
+    feedback.current = createCallFeedback(feedbackDeps);
     start();
     return () => {
       release();
@@ -195,6 +235,13 @@ export default function Call() {
     onError: () => latest.current.finish(FAILED),
     onDisconnected: () => latest.current.finish(LOST),
     onStaffLeft: () => latest.current.finish(STAFF_LEFT),
+    onStaffJoined: () => {
+      if (closed.current) return;
+      feedback.current?.('joined');
+      setPhase('connected');
+      say(CONNECTED, { systemVoice: true });
+    },
+    onReconnecting: (reconnecting: boolean) => feedback.current?.(reconnecting ? 'reconnecting' : 'reconnected'),
   }));
 
   useEffect(() => {
@@ -216,12 +263,8 @@ export default function Call() {
         const { durum } = await callStatus(id);
         if (closed.current) return;
         if (durum === 'bitti') latest.current.finish(connected || Date.now() < deadline ? OVER : NO_ANSWER);
-        else if (durum === 'baglandi' && !connected) {
-          connected = true;
-          setPhase('connected');
-          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-          say(CONNECTED, { systemVoice: true });
-        }
+        // The screen changes when the staff member is really in the room (Stage).
+        else if (durum === 'baglandi') connected = true;
       } catch (error) {
         // A short network gap is retried; a forgotten call is over.
         if (error instanceof ApiError && error.status === 404) latest.current.finish(OVER);
@@ -280,7 +323,11 @@ export default function Call() {
             onError={room.onError}
             onDisconnected={room.onDisconnected}
           >
-            <Stage onStaffLeft={room.onStaffLeft} />
+            <Stage
+              onStaffJoined={room.onStaffJoined}
+              onStaffLeft={room.onStaffLeft}
+              onReconnecting={room.onReconnecting}
+            />
           </LiveKitRoom>
         </View>
       ) : null}

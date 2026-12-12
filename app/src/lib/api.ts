@@ -1,5 +1,7 @@
 // All backend calls go through here. No React Native imports: tested with Node.
 import { API_URL } from './config.ts';
+import type { IettData } from './iett/chat.ts';
+import type { SpeechUse } from './speaker.ts';
 
 const TIMEOUT_MS = 25_000;
 
@@ -40,11 +42,11 @@ export async function request<T>(path: string, init: RequestInit = {}): Promise<
 }
 
 /** Natural voice (mp3) for `metin`. Throws when the server cannot produce it; `signal` cancels. */
-export async function tts(metin: string, signal: AbortSignal): Promise<ArrayBuffer> {
+export async function tts(metin: string, signal: AbortSignal, kullanim?: SpeechUse): Promise<ArrayBuffer> {
   const response = await fetch(`${API_URL}/tts`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ metin }),
+    body: JSON.stringify({ metin, kullanim }),
     signal,
   });
   if (!response.ok) throw new ApiError('Ses alınamadı.', response.status);
@@ -63,6 +65,8 @@ export type AssistResponse = {
   model: string;
   sure_ms: number;
   mock: boolean;
+  /** Read from a stop sign by the model; checked against the device index before use. */
+  durak_kodu?: string | null;
 };
 
 function imageForm(image: Blob): FormData {
@@ -93,9 +97,11 @@ export function assistAsk(
   soru: string,
   konum: Konum | null = null,
   profil: readonly string[] = [],
+  iett?: IettData,
 ): Promise<AssistResponse> {
   const form = assistForm(image, konum, profil);
   form.append('soru', soru.slice(0, 1000));
+  if (iett) form.append('iett', JSON.stringify(iett));
   return request(`/assist/${encodeURIComponent(sessionId)}/ask`, { method: 'POST', body: form });
 }
 
@@ -165,7 +171,8 @@ export function callEnd(id: string): Promise<CallStatus> {
 
 export type Durak = { kod: string; ad: string; yon: string; mesafe_m: number };
 
-export type Varis = { hat: string; dakika: number; yon: string };
+/** `yaklasik`: computed from the bus positions, not an official estimate. */
+export type Varis = { hat: string; dakika: number; yon: string; yaklasik?: boolean };
 
 export type Arrivals = {
   durak: string;
@@ -176,30 +183,34 @@ export type Arrivals = {
   eksik: boolean;
 };
 
-export function iettNearby(lat: number, lng: number): Promise<Durak[]> {
-  return request(`/iett/nearby?lat=${lat}&lng=${lng}`);
-}
+type RoutePlace = { ad: string; lat: number; lng: number };
 
-export function iettArrivals(durak: string): Promise<Arrivals> {
-  return request(`/iett/arrivals?durak=${encodeURIComponent(durak)}`);
-}
+/** `kaynak` is for reviewing the texts; it is never shown or read. */
+export type RouteStop = RoutePlace & { betimleme: string; bilgi: string; kaynak: string };
 
-export type RouteStop = { ad: string; lat: number; lng: number; tanitim: string };
-
-export type RouteStep = {
-  tarif: string;
-  mesafe_m: number;
-  notlar: string[];
-  kaynak: 'osm' | 'elle';
-  /** Where the step ends. */
-  lat: number;
-  lng: number;
+export type TourRoute = {
+  id: string;
+  ad: string;
+  ozet: string;
+  tur: 'gezi';
+  bulusma: RoutePlace;
+  duraklar: RouteStop[];
 };
 
-export type Route = { id: string; ad: string; ozet: string } & (
-  | { tur: 'gezi'; duraklar: RouteStop[] }
-  | { tur: 'engelsiz'; uyari: string; baslangic: { ad: string; lat: number; lng: number }; adimlar: RouteStep[] }
-);
+export type AccessibleRoute = {
+  id: string;
+  ad: string;
+  ozet: string;
+  tur: 'engelsiz';
+  baslangic: RoutePlace;
+  varis: RoutePlace;
+  /** false: `notlar` and walking time are never shown or read. */
+  dogrulandi: boolean;
+  yuruyus_dk: number | null;
+  notlar: string[];
+};
+
+export type Route = TourRoute | AccessibleRoute;
 
 export function routes(): Promise<Route[]> {
   return request('/routes');

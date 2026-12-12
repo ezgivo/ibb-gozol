@@ -22,7 +22,7 @@ export function whereLabel(address: Address | undefined): string | null {
 }
 
 /** İETT writes stop names in capitals: "FABRİKALAR" is read as "Fabrikalar". */
-function stopName(name: string): string {
+export function stopName(name: string): string {
   if (/[a-zçğıöşü]/.test(name)) return name;
   const lower = name.replace(/I/g, 'ı').replace(/İ/g, 'i').toLowerCase();
   return lower.replace(/(^|[\s(./-])([a-zçğıöşü])/g, (_, before: string, letter: string) =>

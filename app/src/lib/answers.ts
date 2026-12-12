@@ -1,6 +1,7 @@
 // "Neredeyim?" and "Şikayetlerim", used by their screens and by the assistant chat.
-import { complaintsMine, iettNearby, type Durak } from './api';
+import { complaintsMine } from './api';
 import { statusSummary } from './complaint-status';
+import { iett } from './iett';
 import { errorMessage } from './intent';
 import { readLocation } from './location';
 import { getDeviceId } from './storage';
@@ -14,13 +15,8 @@ const NO_LOCATION = 'Konumunu alamadım. Birazdan tekrar dene.';
 export async function whereAnswer({ ask = true } = {}): Promise<{ text: string; denied: boolean }> {
   const { konum, denied } = await readLocation({ ask, geocodeMs: GEOCODE_MS, label: whereLabel });
   if (!konum) return { text: denied ? WHERE_DENIED : NO_LOCATION, denied };
-  let stops: Durak[] | null = null;
-  try {
-    stops = await iettNearby(konum.lat, konum.lng);
-  } catch {
-    // The address is still worth saying.
-  }
-  return { text: whereSentence(konum.adres, stops), denied: false };
+  // Stops come from the index on the phone: no network needed.
+  return { text: whereSentence(konum.adres, iett.nearby(konum.lat, konum.lng)), denied: false };
 }
 
 export async function myComplaints() {

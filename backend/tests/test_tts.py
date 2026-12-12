@@ -32,8 +32,8 @@ def configure(monkeypatch, key="x", status=200) -> list[dict]:
     return calls
 
 
-def speak(metin="Merhaba"):
-    return client.post("/tts", json={"metin": metin})
+def speak(metin="Merhaba", kullanim=None):
+    return client.post("/tts", json={"metin": metin, "kullanim": kullanim})
 
 
 def test_audio_and_cache_hit_makes_no_second_call(monkeypatch):
@@ -47,6 +47,20 @@ def test_audio_and_cache_hit_makes_no_second_call(monkeypatch):
     assert calls[0]["params"] == {"output_format": "mp3_44100_64"}
     assert calls[0]["headers"] == {"xi-api-key": "x"}
     assert calls[0]["json"] == {"text": "Merhaba", "model_id": "eleven_flash_v2_5"}
+
+
+def test_speed_per_use_is_sent_and_part_of_the_cache_key(monkeypatch):
+    calls = configure(monkeypatch)
+    for use in ("sohbet", "sikayet", "tur", "sohbet", "sikayet", None):
+        assert speak(kullanim=use).status_code == 200
+    # "tur" ve kullanımsız istek aynı hız (1.0), aynı önbellek kaydı.
+    assert [c["json"].get("voice_settings") for c in calls] == [{"speed": 1.12}, {"speed": 1.05}, None]
+
+
+def test_unknown_use_is_400(monkeypatch):
+    calls = configure(monkeypatch)
+    assert speak(kullanim="hizli").status_code == 400
+    assert not calls
 
 
 def test_no_key_is_503(monkeypatch):
@@ -89,7 +103,7 @@ def test_prewarm_fills_cache(monkeypatch):
     calls = configure(monkeypatch)
     tts.prewarm()
     assert len(calls) == len(tts.PREWARM)
-    speak(tts.PREWARM[0])
+    speak(tts.PREWARM[0], "sohbet")
     assert len(calls) == len(tts.PREWARM)
 
 

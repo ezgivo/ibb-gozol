@@ -235,7 +235,8 @@ def tool_use(name="iett_gelen_otobusler", id="toolu_1", **args):
 
 @pytest.fixture
 def fake_iett(monkeypatch):
-    """İETT'ye istek gitmez: tek durak, 500T 4 dakikada."""
+    """İETT'ye istek gitmez: tek durak, 500T 4 dakikada. Sunucu araçları açık."""
+    monkeypatch.setattr(assist, "settings", Settings(_env_file=None, anthropic_api_key="x", iett_server_tools=True))
     iett.reset()
     asked = []
 
@@ -383,3 +384,106 @@ def test_wire_request(monkeypatch):
     assert body["messages"][-1]["content"][0]["source"]["media_type"] == "image/jpeg"
     assert body["messages"][-1]["content"][0]["type"] == "image"
     assert body["output_config"]["format"]["type"] == "json_schema"
+
+
+DATA = {
+    "durak": {"kod": "1", "ad": "MECİDİYEKÖY", "yon": "TUZLA", "mesafe_m": 40},
+    "varislar": [{"hat": "500T", "dakika": 4, "yaklasik": True, "yon": "TUZLA"}],
+    "uyarilar": ["500T'nin 15.20 seferi iptal."],
+}
+
+
+def ask_with_data(data, soru="500T ne zaman gelir?"):
+    return client.post(
+        f"/assist/{store.create().id}/ask",
+        files={"image": ("a.jpg", JPEG, "image/jpeg")},
+        data={"soru": soru, "iett": json.dumps(data)},
+    )
+
+
+@pytest.fixture
+def no_iett_calls(monkeypatch):
+    def forbidden(*args, **kwargs):
+        raise AssertionError("server called İETT")
+
+    for name in ("arrivals", "nearby", "stops", "load_index", "unreachable", "alerts"):
+        monkeypatch.setattr(iett, name, forbidden)
+    monkeypatch.setattr(iett.httpx, "post", forbidden)
+
+
+@pytest.mark.parametrize("server_tools", [False, True])
+def test_phone_data_reaches_model_without_iett_call(monkeypatch, no_iett_calls, server_tools):
+    monkeypatch.setattr(
+        assist, "settings", Settings(_env_file=None, anthropic_api_key="x", iett_server_tools=server_tools)
+    )
+    answer = "500T yaklaşık 4 dakika sonra geliyor. 500T'nin 15.20 seferi iptal."
+    fake = use(monkeypatch, turn(metin=answer))
+    body = ask_with_data(DATA).json()
+    assert body["metin"] == answer
+    assert "tools" not in fake.calls[0]
+    assert "[İETT verisi: " in fake.calls[0]["messages"][-1]["content"][1]["text"]
+    assert '"dakika":4' in fake.calls[0]["messages"][-1]["content"][1]["text"]
+
+
+@pytest.mark.parametrize(
+    "metin",
+    [
+        "500T 7 dakika sonra geliyor.",
+        "500T yaklaşık 4 dakika, sonraki 12 dk sonra.",
+        "500T on dakika sonra geliyor.",
+        "500T 16.45'te gelir.",
+        "500T 1 saat sonra gelir.",
+        "500T 12, sonra 4 dakika sonra geliyor.",
+        "500T 7 ya da 4 dakikaya gelir.",
+        "500T 7-4 dakika içinde gelir.",
+        "500T 4 ile 9 dk arasında gelir.",
+        "500T yedi veya 4 dakikaya gelir.",
+        "500T altmış dakika sonra gelir.",
+        "500T saat on beşte gelir.",
+        "500T saat 15'te gelir.",
+    ],
+)
+def test_time_absent_from_data_is_never_said(monkeypatch, no_iett_calls, metin):
+    use(monkeypatch, turn(metin=metin))
+    body = ask_with_data(DATA).json()
+    assert body["metin"] == "500T yaklaşık 4 dakika sonra geliyor. 500T'nin 15.20 seferi iptal."
+    assert body["kritik_mi"] is False
+
+
+def test_data_error_speaks_the_short_sentence(monkeypatch, no_iett_calls):
+    use(monkeypatch, turn(metin="500T 5 dakika sonra gelir."))
+    body = ask_with_data({"hata": iett.ULASILAMADI}).json()
+    assert (body["metin"], body["devam_sorusu"]) == (iett.ULASILAMADI, "")
+
+
+def test_server_tools_off_by_default(monkeypatch, no_iett_calls):
+    assert Settings(_env_file=None).iett_server_tools is False
+    fake = use(monkeypatch)
+    assert start().status_code == 200
+    assert "tools" not in fake.calls[0]
+    assert "iett_gelen_otobusler" not in fake.calls[0]["system"]
+
+
+@pytest.mark.parametrize(("kod", "expected"), [(" 301341 ", "301341"), ("durak 5", None), (None, None)])
+def test_stop_code_from_sign(monkeypatch, kod, expected):
+    use(monkeypatch, turn(durak_kodu=kod))
+    assert start().json()["durak_kodu"] == expected
+
+
+def test_broken_phone_data_is_ignored(monkeypatch):
+    fake = use(monkeypatch)
+    assert ask_with_data({"varislar": [{"hat": "500T"}]}).status_code == 200
+    assert "İETT verisi" not in fake.calls[0]["messages"][-1]["content"][1]["text"]
+
+
+@pytest.mark.parametrize(
+    "metin",
+    [
+        "500T, 4 dakika sonra geliyor.",
+        "500T ve 4 dakika sonra bir sonraki.",
+        "Saat 2 yönünde durak var, 500T yaklaşık 4 dakika sonra geliyor.",
+    ],
+)
+def test_line_numbers_and_directions_are_not_times(monkeypatch, no_iett_calls, metin):
+    use(monkeypatch, turn(metin=metin))
+    assert ask_with_data(DATA).json()["metin"] == metin

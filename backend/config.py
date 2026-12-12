@@ -11,6 +11,8 @@ class Settings(BaseSettings):
     anthropic_api_key: str = ""
     model_simple: str = "claude-haiku-5-5"
     model_complex: str = "claude-sonnet-5-5"
+    # Sunucu İETT araçları (G37): telefon veriyi kendisi gönderdiği için kapalı. IETT_SERVER_TOOLS=1 açar.
+    iett_server_tools: bool = False
     elevenlabs_api_key: str = ""
     elevenlabs_voice_id: str = "KAGDtM2gzDrjWlUp2KNe"  # Deniz (PROJECT.md K17)
     elevenlabs_model: str = "eleven_flash_v2_5"
