@@ -13,3 +13,4 @@
 2026-12-12 · 09 · done · LiveKit video call screen; checker PASS (no device/server test)
 2026-12-12 · 10 · done · a11y/error audit, open issues fixed, docs; checker PASS
 2026-12-12 · 01 · done · Render services live, health verified
+2026-12-12 · 99 · done · G1-G14 check; G3 partial; border + settings button fixes

@@ -35,6 +35,11 @@ export function canDescribe(statuses: Statuses): boolean {
   return statuses.camera === 'granted';
 }
 
+/** A refused voice permission can only be changed in Settings. */
+export function listenDenied(statuses: Statuses): boolean {
+  return statuses.microphone === 'denied' || statuses.speech === 'denied';
+}
+
 /** Voice questions need both the microphone and speech recognition. */
 export function canListen(statuses: Statuses): boolean {
   return statuses.microphone === 'granted' && statuses.speech === 'granted';

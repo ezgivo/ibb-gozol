@@ -324,6 +324,8 @@ const styles = StyleSheet.create({
     width: MIN_TOUCH,
     height: MIN_TOUCH,
     borderRadius: MIN_TOUCH / 2,
+    borderWidth: 2,
+    borderColor: colors.white,
     backgroundColor: colors.surface,
     alignItems: 'center',
     justifyContent: 'center',

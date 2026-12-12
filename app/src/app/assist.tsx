@@ -11,7 +11,15 @@ import { ApiError, assistAsk, assistStart, type AssistResponse, type Oneri } fro
 import { discard, takePicture, toUpload } from '../lib/camera';
 import { errorMessage, localIntent, type Intent } from '../lib/intent';
 import { useListen } from '../lib/listen';
-import { CAMERA_DENIED_MESSAGE, canDescribe, canListen, deniedMessage, getStatuses } from '../lib/permissions';
+import {
+  CAMERA_DENIED_MESSAGE,
+  canDescribe,
+  canListen,
+  deniedMessage,
+  getStatuses,
+  listenDenied,
+  openSettings,
+} from '../lib/permissions';
 import { nextPhase, type Phase, type PhaseEvent } from '../lib/phase';
 import type { ViewRef } from '../lib/view-ref';
 import { BUTTON_RADIUS, colors, fonts, INSET, MIN_TOUCH } from '../theme';
@@ -39,6 +47,7 @@ export default function Assist() {
   const [mock, setMock] = useState(false);
   const [focused, setFocused] = useState(false);
   const [cameraReady, setCameraReady] = useState(false);
+  const [voiceDenied, setVoiceDenied] = useState(false);
 
   const camera = useRef<CameraView>(null);
   const talkRef = useRef<ViewRef>(null);
@@ -208,9 +217,11 @@ export default function Assist() {
       setFocused(true);
       const subscription = AppState.addEventListener('change', (state) => {
         if (state === 'background') leave.current();
+        else if (state === 'active') getStatuses().then((next) => setVoiceDenied(listenDenied(next)));
       });
       getStatuses().then((statuses) => {
         if (!canDescribe(statuses)) say(CAMERA_DENIED_MESSAGE);
+        setVoiceDenied(listenDenied(statuses));
       });
       return () => {
         subscription.remove();
@@ -296,6 +307,20 @@ export default function Assist() {
       </ScrollView>
 
       <View style={styles.buttons}>
+        {voiceDenied ? (
+          <BigButton
+            title="AYARLARI AÇ"
+            accessibilityLabel="Ayarları aç"
+            accessibilityHint="iPhone ayarlarında mikrofon ve konuşma tanıma iznini açar."
+            variant="dark"
+            titleSize={22}
+            radii={{ top: 24, bottom: 24 }}
+            onPress={() => {
+              interrupt();
+              openSettings();
+            }}
+          />
+        ) : null}
         <BigButton
           ref={talkRef}
           title="KONUŞ"
