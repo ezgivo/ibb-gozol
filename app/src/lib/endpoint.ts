@@ -15,7 +15,8 @@ export const ENDPOINT = {
 export type Engine = { start: () => void; stop: () => void; abort: () => void };
 
 export type EndpointHandlers = {
-  onText: (text: string) => void;
+  /** `speechEndedAt`: when the last words were heard. */
+  onText: (text: string, speechEndedAt: number) => void;
   /** Nothing was said within the time limit. */
   onSilence: () => void;
   onError: () => void;
@@ -67,7 +68,7 @@ export function createEndpointer(engine: Engine, handlers: EndpointHandlers, log
     clearTimeout(timer);
     note(failed ? 'turn: error' : text ? `turn: "${text}"` : 'turn: silence');
     if (failed) handlers.onError();
-    else if (text) handlers.onText(text);
+    else if (text) handlers.onText(text, speechAt);
     else handlers.onSilence();
   };
 

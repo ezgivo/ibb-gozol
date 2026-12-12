@@ -2,7 +2,7 @@
 import { ApiError, NetworkError, type Oneri } from './api.ts';
 import { IettError } from './iett/soap.ts';
 
-export type Intent = 'complaint' | 'call' | 'explore' | 'where' | 'status' | 'end';
+export type Intent = 'complaint' | 'call' | 'explore' | 'iett' | 'routes' | 'tours' | 'where' | 'status' | 'end';
 
 /** Turkish lower case without punctuation; "İBB'yi" becomes "ibbyi". */
 export function normalize(text: string): string {
@@ -31,6 +31,10 @@ export function yesNo(text: string): 'yes' | 'no' | null {
 const COMPLAINT = /(^| )şikayet (etmek istiyorum|etmeyi istiyorum|edelim|et$|oluştur( |$)|oluşturalım)/;
 const CALL = /(^| )([iı]bb|[iı] b b) ?(yi )?(ara|arayın|arayalım|arar mısın|aramak istiyorum)( |$)/;
 const EXPLORE = /^keşfeti? ?(aç)?$/;
+// Screens of Keşfet, only as a command on their own.
+const IETT = /^(iett( canlı(yı)?)?|canlı iett)( ekranını)?( aç| göster)?$/;
+const ROUTES = /^engelsiz (rota|rotayı|rotalar|rotaları|rotalarını)( aç| göster)?$/;
+const TOURS = /^((betimlemeli|sesli) )?(şehir|gezi) (turu|turunu|turları|turlarını|rotaları|rotalarını)( aç| göster)?$/;
 // Only on its own: "bu binada neredeyim" is a question about the camera view.
 const WHERE = /^((peki|ben|şu an|şu anda|şimdi) )*neredeyim( (ben|şu an|şu anda|şimdi))?$/;
 const STATUS = /(^| )şikayet(im|ime|imin|lerim|lerime|lerimin) (ne oldu|ne durumda|durumu)( |$)|^şikayet(im|lerim)$/;
@@ -43,6 +47,9 @@ export function localIntent(text: string, oneri: Oneri | null): Intent | null {
   if (CALL.test(said)) return 'call';
   if (END.test(said)) return 'end';
   if (EXPLORE.test(said)) return 'explore';
+  if (IETT.test(said)) return 'iett';
+  if (ROUTES.test(said)) return 'routes';
+  if (TOURS.test(said)) return 'tours';
   if (WHERE.test(said)) return 'where';
   if (STATUS.test(said)) return 'status';
   if (yesNo(text) === 'yes') {
@@ -83,6 +90,40 @@ export function busQuestion(
   // Without bus words only a real line code with letters counts ("500T?").
   const hat = found.find(isLine) ?? (asks ? found.find((c) => /\D/.test(c)) : undefined) ?? null;
   return asks || hat ? { hat } : null;
+}
+
+// The answer depends on where the user is now: a nearby stop, a street, the start of a route.
+const POSITION = /neredey|burası neresi|hangi (sokak|sokağ|cadde|mahalle|semt|ilçe|durak|durağ)|en yakın|yakın(ım)?da|buradan|nasıl gid|yol tarifi|(^| )rota/;
+
+export function needsPosition(text: string): boolean {
+  return POSITION.test(normalize(text));
+}
+
+export type TurnPlan =
+  /** Answered on the phone and spoken in the chat. */
+  | { kind: 'reply'; intent: 'where' | 'status' }
+  /** Opens a screen or closes this one. */
+  | { kind: 'act'; intent: Exclude<Intent, 'where' | 'status'> }
+  /** A new photo and a question to the AI. */
+  | { kind: 'turn'; bus: { hat: string | null } | null; position: boolean };
+
+/** What to do with what the user said; only `turn` takes a photo and calls the model. */
+export function planTurn(
+  text: string,
+  {
+    oneri,
+    question,
+    hasSession,
+    isLine,
+  }: { oneri: Oneri | null; question: string; hasSession: boolean; isLine: (hat: string) => boolean },
+): TurnPlan {
+  const bus = busQuestion(text, isLine, question);
+  // "Evet" to the bus offer must not open the complaint or the call suggested with it.
+  const intent = bus && yesNo(text) === 'yes' ? null : localIntent(text, oneri);
+  if (intent === 'where' || intent === 'status') return { kind: 'reply', intent };
+  // A complaint is made from what was described, so it needs a session.
+  if (intent && (intent !== 'complaint' || hasSession)) return { kind: 'act', intent };
+  return { kind: 'turn', bus, position: bus !== null || needsPosition(text) };
 }
 
 export function errorMessage(err: unknown): string {

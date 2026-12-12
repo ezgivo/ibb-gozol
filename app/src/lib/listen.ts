@@ -36,7 +36,7 @@ export function useListen(handlers: EndpointHandlers) {
     createEndpointer(
       engine,
       {
-        onText: (text) => latest.current.onText(text),
+        onText: (text, speechEndedAt) => latest.current.onText(text, speechEndedAt),
         onSilence: () => latest.current.onSilence(),
         onError: () => latest.current.onError(),
       },

@@ -85,6 +85,7 @@ class Konum(BaseModel):
 
 class TtsRequest(BaseModel):
     metin: str
+    kullanim: Literal["sohbet", "sikayet", "tur"] | None = None
 
 
 class DraftRequest(BaseModel):

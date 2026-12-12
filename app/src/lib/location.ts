@@ -1,7 +1,8 @@
 import * as Location from 'expo-location';
 
 import type { Konum } from './api';
-import { placeLabel } from './complaint-text';
+import { fullPlaceLabel, placeLabel } from './complaint-text';
+import { createLocationCache } from './location-cache';
 
 type Address = Parameters<typeof placeLabel>[0];
 
@@ -60,3 +61,8 @@ export async function readLocation({
     return { konum: null, denied: false };
   }
 }
+
+/** The chat's location: read in the background, kept in memory. Never shows a permission prompt. */
+export const recentLocation = createLocationCache(
+  async () => (await readLocation({ ask: false, label: fullPlaceLabel })).konum,
+);

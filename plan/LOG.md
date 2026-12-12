@@ -31,3 +31,4 @@
 2026-12-12 · 50 · done · İETT istemcisi telefonda, 72/72 test, gerçek çağrı 1.5 sn
 2026-12-12 · 51 · done · İETT telefondan 3 akışta; check.sh all geçti, denetçi PASS (2. tur)
 2026-12-12 · 52 · done · dinleme bitirme (8/1.2/11 sn), check app geçti, denetçi PASS; cihaz M31'de
+2026-12-12 · 53 · done · hızlı yanıt + ses hızı; tahmin ~6.5 sn (hedef 3-4), denetçi PASS

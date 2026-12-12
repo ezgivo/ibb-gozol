@@ -84,7 +84,7 @@ export default function Complaint() {
     const id = ++speech.current;
     for (const line of lines) {
       if (id !== speech.current) return false;
-      await say(line);
+      await say(line, { use: 'sikayet' });
     }
     return id === speech.current;
   };

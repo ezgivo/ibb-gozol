@@ -1,6 +1,7 @@
 // All backend calls go through here. No React Native imports: tested with Node.
 import { API_URL } from './config.ts';
 import type { IettData } from './iett/chat.ts';
+import type { SpeechUse } from './speaker.ts';
 
 const TIMEOUT_MS = 25_000;
 
@@ -41,11 +42,11 @@ export async function request<T>(path: string, init: RequestInit = {}): Promise<
 }
 
 /** Natural voice (mp3) for `metin`. Throws when the server cannot produce it; `signal` cancels. */
-export async function tts(metin: string, signal: AbortSignal): Promise<ArrayBuffer> {
+export async function tts(metin: string, signal: AbortSignal, kullanim?: SpeechUse): Promise<ArrayBuffer> {
   const response = await fetch(`${API_URL}/tts`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ metin }),
+    body: JSON.stringify({ metin, kullanim }),
     signal,
   });
   if (!response.ok) throw new ApiError('Ses alınamadı.', response.status);

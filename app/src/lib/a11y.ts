@@ -6,7 +6,7 @@ import { useCallback, useEffect, useState, type RefObject } from 'react';
 import { AccessibilityInfo } from 'react-native';
 
 import { tts } from './api';
-import { createSpeaker, TTS_TIMEOUT_MS } from './speaker';
+import { createSpeaker, TTS_TIMEOUT_MS, type SpeechUse } from './speaker';
 import { speechTimeoutMs } from './speech-timing';
 import type { ViewRef } from './view-ref';
 
@@ -56,7 +56,7 @@ function untilDone(
 let player: AudioPlayer | undefined;
 let audioFiles = 0;
 
-async function playAudio(audio: ArrayBuffer, text: string, signal: AbortSignal): Promise<void> {
+async function playAudio(audio: ArrayBuffer, text: string, signal: AbortSignal, onStart?: () => void): Promise<void> {
   const file = new File(Paths.cache, `tts-${++audioFiles}.mp3`);
   try {
     file.create({ overwrite: true });
@@ -66,7 +66,12 @@ async function playAudio(audio: ArrayBuffer, text: string, signal: AbortSignal):
     if (signal.aborted) return;
     const active = (player ??= createAudioPlayer(null, { keepAudioSessionActive: true }));
     await untilDone(signal, speechTimeoutMs(text), (done) => {
+      let started = false;
       const subscription = active.addListener('playbackStatusUpdate', (status) => {
+        if (status.playing && !started) {
+          started = true;
+          onStart?.();
+        }
         if (status.error) done(new Error(status.error));
         else if (status.didJustFinish) done();
       });
@@ -92,11 +97,11 @@ async function playAudio(audio: ArrayBuffer, text: string, signal: AbortSignal):
   }
 }
 
-async function speakSystem(text: string, signal: AbortSignal): Promise<void> {
+async function speakSystem(text: string, signal: AbortSignal, onStart?: () => void): Promise<void> {
   await Speech.stop();
   await untilDone(signal, speechTimeoutMs(text), (done) => {
     const finished = () => done();
-    Speech.speak(text, { language: 'tr-TR', onDone: finished, onStopped: finished, onError: finished });
+    Speech.speak(text, { language: 'tr-TR', onStart, onDone: finished, onStopped: finished, onError: finished });
     return () => {
       if (signal.aborted) Speech.stop();
     };
@@ -109,10 +114,14 @@ const speaker = createSpeaker({ fetchAudio: tts, playAudio, speakSystem });
  * Speaks once (K8): VoiceOver announcement when it is on, otherwise the natural voice (G27) or,
  * without it, the iOS one. `systemVoice` skips the natural voice, so the audio session is untouched.
  * Resolves when the speech ends or is stopped. `cut` ends the VoiceOver announcement in progress.
+ * `use` sets the natural voice's speed; VoiceOver keeps the user's own rate. `onStart`: it is heard now.
  */
-export async function say(text: string, options: { systemVoice?: boolean; cut?: boolean } = {}): Promise<void> {
+export async function say(
+  text: string,
+  options: { systemVoice?: boolean; cut?: boolean; use?: SpeechUse; onStart?: () => void } = {},
+): Promise<void> {
   const since = speaker.ticket();
-  if (!(await isScreenReaderOn())) return speaker.speak(text, { systemVoice: options.systemVoice, since });
+  if (!(await isScreenReaderOn())) return speaker.speak(text, { ...options, since });
 
   return new Promise((resolve) => {
     const done = () => {
@@ -125,7 +134,15 @@ export async function say(text: string, options: { systemVoice?: boolean; cut?: 
       if (event.announcement === text) done();
     });
     announce(text, { cut: options.cut });
+    options.onStart?.();
   });
+}
+
+/** Gets the natural voice ready for a sentence that will be said next. */
+export async function prefetchSpeech(text: string, use?: SpeechUse): Promise<void> {
+  const since = speaker.ticket();
+  if ((await isScreenReaderOn()) || since !== speaker.ticket()) return;
+  speaker.prefetch(text, use);
 }
 
 export function stopSpeaking(): void {

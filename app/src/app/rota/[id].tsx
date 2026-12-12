@@ -50,6 +50,8 @@ export default function Rota() {
 
   const points = route ? routePoints(route) : [];
   const warning = route?.tur === 'engelsiz' ? route.uyari : null;
+  // Historical tour narration is read at 1.0 (G38); directions at the normal chat speed.
+  const use = route?.tur === 'gezi' ? 'tur' : 'sohbet';
 
   const halt = useCallback(() => {
     runRef.current++;
@@ -109,12 +111,12 @@ export default function Rota() {
       if (run !== runRef.current) return;
     }
     if (withWarning && warning) {
-      await say(warning);
+      await say(warning, { use });
       if (run !== runRef.current) return;
     }
     for (let i = from; i < points.length; i++) {
       setIndex(i);
-      await say(`${points[i].ad}. ${points[i].metin}`);
+      await say(`${points[i].ad}. ${points[i].metin}`, { use });
       if (run !== runRef.current) return;
     }
     setMode('dur');
@@ -135,7 +137,7 @@ export default function Rota() {
 
     const talk = async (text: string, options?: { systemVoice?: boolean }) => {
       speaking++;
-      await say(text, options);
+      await say(text, { use, ...options });
       speaking--;
     };
 
@@ -225,7 +227,7 @@ export default function Rota() {
     else {
       stopSpeaking();
       setIndex(to);
-      say(`${points[to].ad}. ${points[to].metin}`);
+      say(`${points[to].ad}. ${points[to].metin}`, { use });
     }
   };
 

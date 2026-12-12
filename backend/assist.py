@@ -372,9 +372,11 @@ def answer(
     turn = _apply_rules(turn, soru, otobus=veri is not None or bool(tools.results))
     store.add_turn(session.id, "user", soru)
     store.add_turn(session.id, "assistant", f"{turn.metin} {turn.devam_sorusu}")
+    sure_ms = int((time.monotonic() - started) * 1000)
+    log.info("assist turn model=%s sure_ms=%d", model, sure_ms)
     return AssistResponse(
         session_id=session.id,
-        sure_ms=int((time.monotonic() - started) * 1000),
+        sure_ms=sure_ms,
         model=model,
         mock=mock,
         **turn.model_dump(exclude={"zor_mu"}),

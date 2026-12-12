@@ -255,7 +255,7 @@ def text_to_speech(body: TtsRequest) -> Response:
     if not settings.elevenlabs_api_key:
         raise HTTPException(503, "Doğal ses şu an kapalı.")
     try:
-        audio = tts.synthesize(text)
+        audio = tts.synthesize(text, body.kullanim)
     except tts.TtsError as error:
         raise HTTPException(502, str(error)) from error
     return Response(audio, media_type="audio/mpeg", headers={"Cache-Control": "no-store"})
