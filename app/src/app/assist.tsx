@@ -21,6 +21,7 @@ import {
   openSettings,
 } from '../lib/permissions';
 import { nextPhase, type Phase, type PhaseEvent } from '../lib/phase';
+import { TimeoutError, withTimeout } from '../lib/timeout';
 import type { ViewRef } from '../lib/view-ref';
 import { BUTTON_RADIUS, colors, fonts, INSET, MIN_TOUCH } from '../theme';
 
@@ -31,6 +32,10 @@ const STATUS: Record<Phase, string> = {
   listening: 'Dinliyorum…',
 };
 const MOCK_MESSAGE = 'Deneme modu açık: yanıtlar örnektir, gerçek görüntüye bakılmıyor.';
+
+// The camera can hang without an error; without a limit the screen would stay in "thinking".
+const PHOTO_MS = 8000;
+const PHOTO_MESSAGE = "Fotoğraf çekemedim. Konuş'a dokunup tekrar dene.";
 
 const NO_LISTEN_MESSAGE = 'Sesli dinleme kapalı: mikrofon ve konuşma tanıma iznini ayarlardan aç.';
 
@@ -47,6 +52,8 @@ export default function Assist() {
   const [mock, setMock] = useState(false);
   const [focused, setFocused] = useState(false);
   const [cameraReady, setCameraReady] = useState(false);
+  // A new key remounts a camera that stopped answering.
+  const [cameraKey, setCameraKey] = useState(0);
   const [voiceDenied, setVoiceDenied] = useState(false);
 
   const camera = useRef<CameraView>(null);
@@ -135,17 +142,21 @@ export default function Assist() {
     let uri: string | undefined;
     let reply: AssistResponse;
     try {
-      uri = await takePicture(camera.current);
+      uri = await withTimeout(takePicture(camera.current), PHOTO_MS, PHOTO_MESSAGE, discard);
       if (id !== runRef.current) return;
       reply =
         sessionRef.current && soru
           ? await assistAsk(sessionRef.current, toUpload(uri), soru)
           : await assistStart(toUpload(uri));
     } catch (error) {
+      if (error instanceof TimeoutError) {
+        setCameraReady(false);
+        setCameraKey((key) => key + 1);
+      }
       if (id !== runRef.current) return;
       // The server forgot the session: the next KONUŞ starts a new one.
       if (error instanceof ApiError && error.status === 404) sessionRef.current = null;
-      const message = errorMessage(error);
+      const message = error instanceof TimeoutError ? error.message : errorMessage(error);
       add({ from: 'ai', text: message });
       await speak(id, [message]);
       return;
@@ -253,6 +264,7 @@ export default function Assist() {
           accessibilityIgnoresInvertColors
         >
           <CameraView
+            key={cameraKey}
             ref={camera}
             style={StyleSheet.absoluteFill}
             facing="back"
