@@ -6,7 +6,7 @@ from collections import defaultdict, deque
 from contextlib import asynccontextmanager
 from typing import get_args
 
-from fastapi import APIRouter, Depends, FastAPI, File, Form, HTTPException, Request, Response, UploadFile
+from fastapi import APIRouter, Depends, FastAPI, File, Form, HTTPException, Query, Request, Response, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -15,12 +15,15 @@ from starlette.formparsers import MultiPartParser
 import assist
 import calls
 import complaints
+import iett
 import tts
 from auth import client_ip, require_desk_pin
 from config import settings
 from prompts import ILK_SORU
 from schemas import (
+    Alerts,
     ApproveRequest,
+    Arrivals,
     AssistResponse,
     CallCreate,
     CallCreated,
@@ -33,7 +36,9 @@ from schemas import (
     ComplaintPatch,
     DeskCall,
     DraftRequest,
+    Durak,
     Durum,
+    IettPing,
     Konum,
     ProfilId,
     RejectRequest,
@@ -46,6 +51,7 @@ MAX_BODY_BYTES = MAX_IMAGE_BYTES + 64 * 1024
 MAX_SORU_CHARS = 1000
 RATE_LIMIT = 30  # istek / dakika / IP
 TTS_RATE_LIMIT = 60  # /tts için ayrı sayaç
+IETT_RATE_LIMIT = 30  # /iett/* için ayrı sayaç
 TOO_LARGE = "Fotoğraf çok büyük. En fazla 6 MB olabilir."
 
 # KVKK: yükleme hiçbir zaman geçici dosyaya taşmasın; büyük gövdeler ayrıştırılmadan önce reddedilir.
@@ -80,6 +86,7 @@ async def lifespan(_: FastAPI):
     if settings.elevenlabs_api_key:
         # Arka planda: açılış ve /health beklemez.
         threading.Thread(target=tts.prewarm, daemon=True).start()
+    threading.Thread(target=iett.prewarm, daemon=True).start()  # Durak listesi
     yield
 
 
@@ -133,6 +140,10 @@ def rate_limit(request: Request) -> None:
 
 def tts_rate_limit(request: Request) -> None:
     check_rate(request, "tts", TTS_RATE_LIMIT)
+
+
+def iett_rate_limit(request: Request) -> None:
+    check_rate(request, "iett", IETT_RATE_LIMIT)
 
 
 def read_image(image: UploadFile) -> tuple[bytes, str]:
@@ -223,6 +234,40 @@ def text_to_speech(body: TtsRequest) -> Response:
     except tts.TtsError as error:
         raise HTTPException(502, str(error)) from error
     return Response(audio, media_type="audio/mpeg", headers={"Cache-Control": "no-store"})
+
+
+@app.exception_handler(iett.IettError)
+def iett_error(_: Request, error: iett.IettError) -> JSONResponse:
+    return JSONResponse({"mesaj": str(error)}, status_code=502)
+
+
+transit = APIRouter(prefix="/iett", dependencies=[Depends(iett_rate_limit)])
+
+
+@transit.get("/ping")
+def iett_ping() -> IettPing:
+    return iett.ping()
+
+
+@transit.get("/nearby")
+def iett_nearby(lat: float = Query(ge=-90, le=90), lng: float = Query(ge=-180, le=180)) -> list[Durak]:
+    return iett.nearby(lat, lng)
+
+
+@transit.get("/arrivals")
+def iett_arrivals(durak: str = Query(min_length=1, max_length=12)) -> Arrivals:
+    result = iett.arrivals(durak.strip())
+    if result is None:
+        raise HTTPException(404, "Durak bulunamadı.")
+    return result
+
+
+@transit.get("/alerts")
+def iett_alerts(hat: str = Query(min_length=1, max_length=12)) -> Alerts:
+    return iett.alerts(hat)
+
+
+app.include_router(transit)
 
 
 @app.post("/complaints/draft", dependencies=[Depends(rate_limit)])

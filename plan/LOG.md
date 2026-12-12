@@ -20,3 +20,4 @@
 2026-12-12 · 40 · done · görme durumu seçimi + AI bağlamı; check.sh all PASSED
 2026-12-12 · 41 · done · ikon A, açılış, masa başlığı; check.sh all PASSED
 2026-12-12 · 42 · done · ElevenLabs /tts + iOS yedek; check.sh all PASSED (gerçek ses denenmedi)
+2026-12-12 · 43 · done · canlı İETT uçları; Mac'te gerçek veri OK, Render merge sonrası denenecek

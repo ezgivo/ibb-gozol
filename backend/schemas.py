@@ -154,3 +154,40 @@ class DeskCall(CallStatus):
     konum: CallKonum | None
     session_id: str | None
     son_ai_metni: str | None
+
+
+class IettPing(BaseModel):
+    ok: bool
+    ms: int
+
+
+class Durak(BaseModel):
+    kod: str
+    ad: str
+    yon: str
+    mesafe_m: int
+
+
+class Varis(BaseModel):
+    hat: str
+    dakika: int
+    yon: str
+
+
+class Arrivals(BaseModel):
+    durak: str
+    varislar: list[Varis]
+    uyarilar: list[str]
+    cumle: str
+    eksik: bool  # Bazı hatlar sorulamadı ya da yanıt vermedi.
+
+
+class Duyuru(BaseModel):
+    tip: Literal["iptal", "guzergah"]
+    mesaj: str
+
+
+class Alerts(BaseModel):
+    hat: str
+    uyarilar: list[str]
+    duyurular: list[Duyuru]
