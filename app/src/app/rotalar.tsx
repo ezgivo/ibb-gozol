@@ -6,27 +6,40 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BigButton } from '../components/BigButton';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { announce, focusFirst, useEscapeBack } from '../lib/a11y';
-import { routes, type Route } from '../lib/api';
+import { routes, type TourRoute } from '../lib/api';
 import { errorMessage } from '../lib/intent';
+import { readPosition } from '../lib/location';
+import { distanceText, sortByDistance } from '../lib/routes';
 import type { ViewRef } from '../lib/view-ref';
 import { BUTTON_RADIUS, colors, fonts, INSET } from '../theme';
 
 const LOADING = 'Rotalar yükleniyor…';
+
+type Row = { id: string; ad: string; ozet: string };
 
 export default function Rotalar() {
   const { tur } = useLocalSearchParams<{ tur?: string }>();
   const accessible = tur === 'engelsiz';
   const insets = useSafeAreaInsets();
   const goBack = useEscapeBack();
-  const [list, setList] = useState<Route[]>([]);
+  const [list, setList] = useState<Row[]>([]);
   const [message, setMessage] = useState<string | null>(LOADING);
   const firstRef = useRef<ViewRef>(null);
 
   const load = useCallback(async () => {
     setMessage(LOADING);
     try {
-      const all = await routes();
-      setList(all.filter((route) => route.tur === (accessible ? 'engelsiz' : 'gezi')));
+      // The position is read alongside, so the order does not change under VoiceOver's focus.
+      const [all, here] = await Promise.all([routes(), accessible ? readPosition() : null]);
+      setList(
+        accessible
+          ? sortByDistance(all, here).map(({ route, metres }) => ({
+              id: route.id,
+              ad: route.ad,
+              ozet: metres === null ? route.ozet : `${route.ozet}. Başlangıca ${distanceText(metres)}`,
+            }))
+          : all.filter((route): route is TourRoute => route.tur === 'gezi'),
+      );
       setMessage(null);
     } catch (error) {
       const text = errorMessage(error);

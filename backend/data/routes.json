@@ -61,99 +61,150 @@
     "id": "moda-engelsiz",
     "tur": "engelsiz",
     "ad": "Kadıköy İskele → Moda Sahili",
-    "ozet": "Haritada merdiven olmayan yol, yaklaşık 1,7 kilometre",
-    "uyari": "Rampa ve hissedilebilir yüzey bilgisi OpenStreetMap'ten. Bu yol üzerinde rampa ve hissedilebilir yüzey kaydı yok. Yol sertifikalı erişilebilir değildir; bastonunu kullan, gerekirse yardım iste.",
+    "ozet": "Kadıköy vapur iskelesinden Moda sahiline",
     "baslangic": {
       "ad": "Kadıköy İskele",
       "lat": 40.991773,
       "lng": 29.021616
     },
-    "adimlar": [
-      {
-        "tarif": "İskele meydanından güneydoğuya, yaya yolundan ışıklı yaya geçidine ilerle ve karşıya geç.",
-        "mesafe_m": 117,
-        "notlar": [
-          "Haritada merdiven yok",
-          "Yaya geçidinde sesli uyarı yok"
-        ],
-        "kaynak": "osm",
-        "lat": 40.991119,
-        "lng": 29.022292
-      },
-      {
-        "tarif": "Güneydoğuya devam et, ikinci ışıklı yaya geçidinden çarşı tarafına geç.",
-        "mesafe_m": 90,
-        "notlar": [
-          "Yaya geçidi sesli",
-          "Haritada merdiven yok"
-        ],
-        "kaynak": "osm",
-        "lat": 40.990646,
-        "lng": 29.023086
-      },
-      {
-        "tarif": "Yaya yolu olan Muvakkıthane Caddesi'ne gir. Mühürdar Caddesi ve İmamata Sokağı üzerinden Güneşlibahçe Sokağı'na ilerle.",
-        "mesafe_m": 212,
-        "notlar": [
-          "Haritada merdiven yok",
-          "Parke ve kesme taş zemin"
-        ],
-        "kaynak": "osm",
-        "lat": 40.989482,
-        "lng": 29.02446
-      },
-      {
-        "tarif": "Caferağa Mescidi Sokağı'ndan doğuya, Moda Caddesi'ne çık.",
-        "mesafe_m": 70,
-        "notlar": [
-          "Haritada merdiven yok"
-        ],
-        "kaynak": "osm",
-        "lat": 40.989107,
-        "lng": 29.024864
-      },
-      {
-        "tarif": "Moda Caddesi'ne dön ve güneye ilerle.",
-        "mesafe_m": 241,
-        "notlar": [
-          "Haritada merdiven yok",
-          "Caddede tramvay rayı var"
-        ],
-        "kaynak": "osm",
-        "lat": 40.987108,
-        "lng": 29.025687
-      },
-      {
-        "tarif": "Moda Caddesi boyunca güneybatıya, kaldırımdan ışıksız yaya geçidine kadar ilerle.",
-        "mesafe_m": 682,
-        "notlar": [
-          "Kaldırım, rampa ve eğim bilgisi haritada yok"
-        ],
-        "kaynak": "elle",
-        "lat": 40.981372,
-        "lng": 29.023157
-      },
-      {
-        "tarif": "Moda Caddesi'nin sonuna, sahildeki yaya yoluna kadar devam et.",
-        "mesafe_m": 227,
-        "notlar": [
-          "Sahile doğru yokuş olabilir, haritada eğim bilgisi yok"
-        ],
-        "kaynak": "elle",
-        "lat": 40.979769,
-        "lng": 29.024793
-      },
-      {
-        "tarif": "Yaya yolundan güneye, Moda İskelesi'ne ilerle.",
-        "mesafe_m": 104,
-        "notlar": [
-          "Haritada merdiven yok",
-          "İskelede tekerlekli sandalye erişimi sınırlı"
-        ],
-        "kaynak": "osm",
-        "lat": 40.978979,
-        "lng": 29.025104
-      }
+    "varis": {
+      "ad": "Moda Sahili",
+      "lat": 40.978979,
+      "lng": 29.025104
+    },
+    "dogrulandi": false,
+    "notlar": [
+      "OpenStreetMap'te bu hat için rampa ve hissedilebilir yüzey kaydı eksik",
+      "Moda Caddesi'nde tramvay rayı var"
     ]
+  },
+  {
+    "id": "kayisdagi-engelsiz",
+    "tur": "engelsiz",
+    "ad": "Tech İstanbul → M8 Kayışdağı",
+    "ozet": "Tech İstanbul'dan metro asansör girişine",
+    "baslangic": {
+      "ad": "Tech İstanbul Kayışdağı",
+      "lat": 40.983984,
+      "lng": 29.136682
+    },
+    "varis": {
+      "ad": "M8 Kayışdağı istasyonu asansör girişi",
+      "lat": 40.984646,
+      "lng": 29.137211
+    },
+    "dogrulandi": false,
+    "notlar": [
+      "OpenStreetMap'te bu giriş asansör olarak ve tekerlekli sandalyeye uygun işaretli",
+      "Yakındaki 1 numaralı giriş merdivenli"
+    ]
+  },
+  {
+    "id": "sultanahmet-engelsiz",
+    "tur": "engelsiz",
+    "ad": "Sultanahmet Tramvay → Ayasofya",
+    "ozet": "Tramvay durağından Ayasofya'ya",
+    "baslangic": {
+      "ad": "Sultanahmet tramvay durağı",
+      "lat": 41.008097,
+      "lng": 28.975514
+    },
+    "varis": {
+      "ad": "Ayasofya",
+      "lat": 41.008028,
+      "lng": 28.978918
+    },
+    "dogrulandi": false,
+    "notlar": []
+  },
+  {
+    "id": "eminonu-engelsiz",
+    "tur": "engelsiz",
+    "ad": "Eminönü Tramvay → Mısır Çarşısı",
+    "ozet": "Tramvay durağından Mısır Çarşısı'na",
+    "baslangic": {
+      "ad": "Eminönü tramvay durağı",
+      "lat": 41.01745,
+      "lng": 28.973215
+    },
+    "varis": {
+      "ad": "Mısır Çarşısı",
+      "lat": 41.016479,
+      "lng": 28.970538
+    },
+    "dogrulandi": false,
+    "notlar": []
+  },
+  {
+    "id": "taksim-engelsiz",
+    "tur": "engelsiz",
+    "ad": "Taksim Meydanı → Galatasaray",
+    "ozet": "İstiklal Caddesi boyunca Galatasaray Meydanı'na",
+    "baslangic": {
+      "ad": "Taksim Meydanı",
+      "lat": 41.037833,
+      "lng": 28.985017
+    },
+    "varis": {
+      "ad": "Galatasaray Meydanı",
+      "lat": 41.033238,
+      "lng": 28.977256
+    },
+    "dogrulandi": false,
+    "notlar": []
+  },
+  {
+    "id": "uskudar-engelsiz",
+    "tur": "engelsiz",
+    "ad": "Üsküdar İskelesi → Mihrimah Sultan Camii",
+    "ozet": "Üsküdar iskelesinden camiye",
+    "baslangic": {
+      "ad": "Üsküdar İskelesi",
+      "lat": 41.02814,
+      "lng": 29.015288
+    },
+    "varis": {
+      "ad": "Mihrimah Sultan Camii",
+      "lat": 41.026822,
+      "lng": 29.015967
+    },
+    "dogrulandi": false,
+    "notlar": []
+  },
+  {
+    "id": "besiktas-engelsiz",
+    "tur": "engelsiz",
+    "ad": "Beşiktaş İskelesi → Deniz Müzesi",
+    "ozet": "Beşiktaş iskelesinden Deniz Müzesi'ne",
+    "baslangic": {
+      "ad": "Beşiktaş Kadıköy İskelesi",
+      "lat": 41.040036,
+      "lng": 29.005587
+    },
+    "varis": {
+      "ad": "Deniz Müzesi",
+      "lat": 41.041059,
+      "lng": 29.005691
+    },
+    "dogrulandi": false,
+    "notlar": []
+  },
+  {
+    "id": "bakirkoy-engelsiz",
+    "tur": "engelsiz",
+    "ad": "Bakırköy İstasyonu → Özgürlük Meydanı",
+    "ozet": "Tren istasyonundan Özgürlük Meydanı'na",
+    "baslangic": {
+      "ad": "Bakırköy tren istasyonu",
+      "lat": 40.980554,
+      "lng": 28.873604
+    },
+    "varis": {
+      "ad": "Özgürlük Meydanı",
+      "lat": 40.981628,
+      "lng": 28.874054
+    },
+    "dogrulandi": false,
+    "notlar": []
   }
 ]

@@ -66,3 +66,16 @@ export async function readLocation({
 export const recentLocation = createLocationCache(
   async () => (await readLocation({ ask: false, label: fullPlaceLabel })).konum,
 );
+
+/** A quick position for sorting and Maps links. null when denied or not found in time; never throws. */
+export async function readPosition(): Promise<{ lat: number; lng: number } | null> {
+  const read = async () => {
+    const permission = await Location.requestForegroundPermissionsAsync();
+    if (!permission.granted) return null;
+    const position =
+      (await Location.getLastKnownPositionAsync({ maxAge: 30_000, requiredAccuracy: 50 })) ??
+      (await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }));
+    return { lat: position.coords.latitude, lng: position.coords.longitude };
+  };
+  return within(read(), FIX_TIMEOUT_MS);
+}

@@ -3,7 +3,7 @@
 from datetime import datetime
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field, computed_field
+from pydantic import BaseModel, Field, computed_field, model_validator
 
 Oneri = Literal["yok", "sikayet", "ibb_ara"]
 Guven = Literal["yuksek", "dusuk"]
@@ -244,17 +244,6 @@ class RoutePlace(BaseModel):
     lng: float = Field(ge=-180, le=180)
 
 
-class RouteStep(BaseModel):
-    """Engelsiz rotanın bir adımı; lat/lng adımın bittiği nokta."""
-
-    tarif: str = Field(min_length=1)
-    mesafe_m: int = Field(gt=0)
-    notlar: list[str]
-    kaynak: Literal["osm", "elle"]  # "elle": haritada olmayan bilgiyi elle tamamlayan adım
-    lat: float = Field(ge=-90, le=90)
-    lng: float = Field(ge=-180, le=180)
-
-
 class TourRoute(BaseModel):
     id: str
     tur: Literal["gezi"]
@@ -264,13 +253,23 @@ class TourRoute(BaseModel):
 
 
 class AccessibleRoute(BaseModel):
+    """Engelsiz rota: iki nokta. Yolu Google Maps çizer; saha bilgisini İBB doğrulayacak."""
+
     id: str
     tur: Literal["engelsiz"]
     ad: str
     ozet: str
-    uyari: str
     baslangic: RoutePlace
-    adimlar: list[RouteStep] = Field(min_length=1)
+    varis: RoutePlace
+    dogrulandi: bool = False  # sahada doğrulandı mı; değilse uygulama notlar'ı okumaz
+    yuruyus_dk: int | None = Field(default=None, gt=0)
+    notlar: list[str] = []
+
+    @model_validator(mode="after")
+    def walking_time_needs_verification(self):
+        if self.yuruyus_dk is not None and not self.dogrulandi:
+            raise ValueError("yuruyus_dk yalnızca dogrulandi=true iken verilebilir")
+        return self
 
 
 Route = Annotated[TourRoute | AccessibleRoute, Field(discriminator="tur")]

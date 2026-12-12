@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import type { Route } from '../src/lib/api.ts';
+import type { TourRoute } from '../src/lib/api.ts';
 import { bearingDeg, clockDirection, distanceM } from '../src/lib/geo.ts';
 import { routePoints, sighting, sightingText, worthSaying } from '../src/lib/routes.ts';
 
@@ -48,8 +48,8 @@ test('küçük oynamalar tekrar söylenmez', () => {
   assert.equal(worthSaying(last, { metres: 100, clock: 12 }, 20_000), true);
 });
 
-test('gezi durağı varınca tanıtılır, engelsiz adım yola çıkarken okunur', () => {
-  const tour: Route = {
+test('gezi durağı varınca tanıtılır', () => {
+  const tour: TourRoute = {
     id: 't',
     ad: 't',
     ozet: 't',
@@ -57,19 +57,6 @@ test('gezi durağı varınca tanıtılır, engelsiz adım yola çıkarken okunur
     duraklar: [{ ad: 'Ayasofya', lat: 41, lng: 29, tanitim: 'Tanıtım.' }],
   };
   assert.deepEqual(routePoints(tour), [
-    { ad: 'Ayasofya', lat: 41, lng: 29, metin: 'Tanıtım.', yolda: null, varinca: 'Ayasofya. Tanıtım.' },
+    { ad: 'Ayasofya', lat: 41, lng: 29, metin: 'Tanıtım.', varinca: 'Ayasofya. Tanıtım.' },
   ]);
-
-  const accessible: Route = {
-    id: 'e',
-    ad: 'e',
-    ozet: 'e',
-    tur: 'engelsiz',
-    uyari: 'u',
-    baslangic: { ad: 'İskele', lat: 41, lng: 29 },
-    adimlar: [{ tarif: 'İlerle.', mesafe_m: 90, notlar: ['Haritada merdiven yok'], kaynak: 'osm', lat: 41, lng: 29 }],
-  };
-  const [step] = routePoints(accessible);
-  assert.equal(step.yolda, '1. adım. Yaklaşık 90 metre. İlerle. Haritada merdiven yok.');
-  assert.equal(step.varinca, '1. adım tamam. Rota bitti.');
 });

@@ -1,6 +1,9 @@
-// What the route screen says (G33, G34). No React Native imports: tested with Node.
-import type { Route } from './api.ts';
+// What the route screens say (G33, G40). No React Native imports: tested with Node.
+import type { AccessibleRoute, Route, TourRoute } from './api.ts';
 import { bearingDeg, clockDirection, distanceM, type LatLng } from './geo.ts';
+import { AT_START_M } from './maps.ts';
+
+const sentence = (text: string) => (/[.!?]$/.test(text) ? text : `${text}.`);
 
 export const ARRIVE_M = 25;
 /** A new distance announcement needs this much movement, another direction, or this much time. */
@@ -11,31 +14,63 @@ export type RoutePoint = LatLng & {
   ad: string;
   /** Shown on screen and read by "Rotayı dinle". */
   metin: string;
-  /** Walking: read when this point becomes the target. */
-  yolda: string | null;
   /** Walking: read once on arrival. */
   varinca: string;
 };
 
-const sentence = (text: string) => (/[.!?]$/.test(text) ? text : `${text}.`);
+export function routePoints(route: TourRoute): RoutePoint[] {
+  return route.duraklar.map(({ ad, lat, lng, tanitim }) => ({
+    ad,
+    lat,
+    lng,
+    metin: tanitim,
+    varinca: `${ad}. ${tanitim}`,
+  }));
+}
 
-export function routePoints(route: Route): RoutePoint[] {
-  if (route.tur === 'gezi') {
-    return route.duraklar.map(({ ad, lat, lng, tanitim }) => ({
-      ad,
-      lat,
-      lng,
-      metin: tanitim,
-      yolda: null,
-      varinca: `${ad}. ${tanitim}`,
-    }));
-  }
-  return route.adimlar.map(({ tarif, mesafe_m, notlar, lat, lng }, index) => {
-    const ad = `${index + 1}. adım`;
-    const metin = [`Yaklaşık ${mesafe_m} metre. ${tarif}`, ...notlar.map(sentence)].join(' ');
-    const end = index === route.adimlar.length - 1 ? ' Rota bitti.' : '';
-    return { ad, lat, lng, metin, yolda: `${ad}. ${metin}`, varinca: `${ad} tamam.${end}` };
-  });
+/** Accessible routes, nearest start first; without a position the given order and no distances. */
+export function sortByDistance(
+  list: Route[],
+  here: LatLng | null,
+): { route: AccessibleRoute; metres: number | null }[] {
+  // An older server sends accessible routes without a destination: they cannot be opened.
+  const rows = list
+    .filter((route): route is AccessibleRoute => route.tur === 'engelsiz' && !!route.varis)
+    .map((route) => ({ route, metres: here ? distanceM(here, route.baslangic) : null }));
+  return here ? rows.sort((a, b) => a.metres! - b.metres!) : rows;
+}
+
+/** Straight-line distance, never a walking time: "kuş uçuşu yaklaşık 300 metre". */
+export function distanceText(metres: number): string {
+  const rounded = Math.max(10, Math.round(metres / 10) * 10);
+  const size =
+    rounded < 1000 ? `${rounded} metre` : `${(metres / 1000).toFixed(1).replace('.', ',')} kilometre`;
+  return `kuş uçuşu yaklaşık ${size}`;
+}
+
+export const UNVERIFIED = 'Erişilebilirlik bilgisi henüz doğrulanmadı.';
+
+/** Walking time and site notes are said only for a route verified on site. */
+export function verifiedDetails({ dogrulandi, yuruyus_dk, notlar }: AccessibleRoute): string {
+  if (!dogrulandi) return UNVERIFIED;
+  const walk = yuruyus_dk ? [`Yürüme süresi yaklaşık ${yuruyus_dk} dakika`] : [];
+  return [...walk, ...notlar].map(sentence).join(' ');
+}
+
+/** The short spoken summary of an accessible route. */
+export function routeSummary(route: AccessibleRoute, here: LatLng | null, adres: string | null): string {
+  const metres = here && distanceM(here, route.baslangic);
+  const where = here ? (adres ? `Şu an ${adres} civarındasın` : 'Adresini bulamadım') : 'Konumunu alamıyorum';
+  const away =
+    metres === null
+      ? ''
+      : metres <= AT_START_M
+        ? 'Başlangıç noktasındasın'
+        : `Başlangıca ${distanceText(metres)}`;
+  return [where, `Başlangıç: ${route.baslangic.ad}`, `Hedef: ${route.varis.ad}`, away, verifiedDetails(route)]
+    .filter(Boolean)
+    .map(sentence)
+    .join(' ');
 }
 
 export type Sighting = { metres: number; clock: number | null };

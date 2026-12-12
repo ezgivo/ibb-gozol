@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AccessibleRouteView } from '../../components/AccessibleRouteView';
 import { BigButton } from '../../components/BigButton';
 import { ScreenHeader } from '../../components/ScreenHeader';
 import { focusFirst, say, settleFocus, stopSpeaking, useEscapeBack } from '../../lib/a11y';
@@ -17,7 +18,6 @@ import {
   sighting,
   sightingText,
   worthSaying,
-  type RoutePoint,
   type Sighting,
 } from '../../lib/routes';
 import type { ViewRef } from '../../lib/view-ref';
@@ -48,10 +48,9 @@ export default function Rota() {
   const timerRef = useRef<ReturnType<typeof setInterval>>(undefined);
   const headingRef = useRef<{ remove: () => void }>(undefined);
 
-  const points = route ? routePoints(route) : [];
-  const warning = route?.tur === 'engelsiz' ? route.uyari : null;
-  // Historical tour narration is read at 1.0 (G38); directions at the normal chat speed.
-  const use = route?.tur === 'gezi' ? 'tur' : 'sohbet';
+  const points = route?.tur === 'gezi' ? routePoints(route) : [];
+  // Historical tour narration is read at 1.0 (G38).
+  const use = 'tur';
 
   const halt = useCallback(() => {
     runRef.current++;
@@ -99,7 +98,7 @@ export default function Rota() {
   useEffect(() => (loaded ? focusFirst(firstRef) : undefined), [loaded]);
 
   /** Reads every stop from `from` to the end. */
-  const listen = async (from: number, withWarning: boolean) => {
+  const listen = async (from: number) => {
     // From a standstill the pressed button is replaced by DURDUR.
     const swapped = mode === 'dur';
     halt();
@@ -108,10 +107,6 @@ export default function Rota() {
     setStatus(null);
     if (swapped) {
       await settleFocus();
-      if (run !== runRef.current) return;
-    }
-    if (withWarning && warning) {
-      await say(warning, { use });
       if (run !== runRef.current) return;
     }
     for (let i = from; i < points.length; i++) {
@@ -123,7 +118,7 @@ export default function Rota() {
   };
 
   /** Guides to the points from `from` on: direction every 5 s, the text of a stop once on arrival. */
-  const walk = async (from: number, withWarning: boolean) => {
+  const walk = async (from: number) => {
     const swapped = mode === 'dur';
     halt();
     const run = runRef.current;
@@ -139,11 +134,6 @@ export default function Rota() {
       speaking++;
       await say(text, { use, ...options });
       speaking--;
-    };
-
-    const head = async (point: RoutePoint, before: string[]) => {
-      const text = [...before, point.yolda].filter(Boolean).join(' ');
-      if (text) await talk(text);
     };
 
     const tick = async () => {
@@ -168,7 +158,6 @@ export default function Rota() {
             return;
           }
           setIndex(target);
-          await head(points[target], []);
           return;
         }
         const text = sightingText(point.ad, next);
@@ -215,15 +204,13 @@ export default function Rota() {
       await settleFocus();
       if (stale()) return;
     }
-    await head(points[from], withWarning && warning ? [warning] : []);
-    if (stale()) return;
     timerRef.current = setInterval(tick, TICK_MS);
     tick();
   };
 
   const jump = (to: number) => {
-    if (mode === 'dinle') listen(to, false);
-    else if (mode === 'yuru') walk(to, false);
+    if (mode === 'dinle') listen(to);
+    else if (mode === 'yuru') walk(to);
     else {
       stopSpeaking();
       setIndex(to);
@@ -232,7 +219,8 @@ export default function Rota() {
   };
 
   const point = points[index];
-  const noun = route?.tur === 'engelsiz' ? 'adım' : 'durak';
+
+  if (route?.tur === 'engelsiz' && route.varis) return <AccessibleRouteView route={route} onBack={goBack} />;
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top + 8 }]} onAccessibilityEscape={goBack}>
@@ -272,7 +260,7 @@ export default function Rota() {
         {point ? (
           <View accessible style={styles.card}>
             <Text maxFontSizeMultiplier={1.8} style={styles.count}>
-              {index + 1} / {points.length} {noun}
+              {index + 1} / {points.length} durak
             </Text>
             <Text maxFontSizeMultiplier={1.6} style={styles.name}>
               {point.ad}
@@ -282,12 +270,6 @@ export default function Rota() {
             </Text>
           </View>
         ) : null}
-
-        {warning ? (
-          <Text maxFontSizeMultiplier={1.8} style={styles.warning}>
-            {warning}
-          </Text>
-        ) : null}
       </ScrollView>
 
       {point ? (
@@ -295,8 +277,8 @@ export default function Rota() {
           <View style={styles.row}>
             <BigButton
               title="ÖNCEKİ"
-              accessibilityLabel={`Önceki ${noun}`}
-              accessibilityHint={index > 0 ? `${points[index - 1].ad} okunur.` : `İlk ${noun}tasın.`}
+              accessibilityLabel={"Önceki durak"}
+              accessibilityHint={index > 0 ? `${points[index - 1].ad} okunur.` : 'İlk duraktasın.'}
               variant="dark"
               titleSize={22}
               radii={{ top: 24, bottom: 24 }}
@@ -305,8 +287,8 @@ export default function Rota() {
             />
             <BigButton
               title="SONRAKİ"
-              accessibilityLabel={`Sonraki ${noun}`}
-              accessibilityHint={index < points.length - 1 ? `${points[index + 1].ad} okunur.` : `Son ${noun}tasın.`}
+              accessibilityLabel={"Sonraki durak"}
+              accessibilityHint={index < points.length - 1 ? `${points[index + 1].ad} okunur.` : 'Son duraktasın.'}
               variant="dark"
               titleSize={22}
               radii={{ top: 24, bottom: 24 }}
@@ -320,11 +302,11 @@ export default function Rota() {
                 ref={firstRef}
                 title="ROTAYI DİNLE"
                 accessibilityLabel="Rotayı dinle"
-                accessibilityHint={`Bu ${noun}tan sona kadar sırayla okur.`}
+                accessibilityHint={"Bu duraktan sona kadar sırayla okur."}
                 variant="white"
                 titleSize={28}
                 radii={{ top: 24, bottom: 24 }}
-                onPress={() => listen(index, index === 0)}
+                onPress={() => listen(index)}
               />
               <BigButton
                 title="YÜRÜYEREK"
@@ -333,7 +315,7 @@ export default function Rota() {
                 variant="yellow"
                 titleSize={34}
                 radii={{ top: 24, bottom: BUTTON_RADIUS }}
-                onPress={() => walk(index, index === 0)}
+                onPress={() => walk(index)}
                 style={styles.main}
               />
             </>
@@ -379,15 +361,6 @@ const styles = StyleSheet.create({
   count: { color: colors.textMuted, fontFamily: fonts.semiBold, fontSize: 18 },
   name: { color: colors.white, fontFamily: fonts.extraBold, fontSize: 28 },
   text: { color: colors.white, fontFamily: fonts.regular, fontSize: 21 },
-  warning: {
-    color: colors.white,
-    borderWidth: 2,
-    borderColor: colors.yellow,
-    borderRadius: 20,
-    padding: 14,
-    fontFamily: fonts.regular,
-    fontSize: 18,
-  },
   actions: { gap: INSET },
   row: { flexDirection: 'row', gap: INSET },
   half: { flex: 1 },

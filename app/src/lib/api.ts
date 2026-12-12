@@ -185,20 +185,24 @@ export type Arrivals = {
 
 export type RouteStop = { ad: string; lat: number; lng: number; tanitim: string };
 
-export type RouteStep = {
-  tarif: string;
-  mesafe_m: number;
+type RoutePlace = { ad: string; lat: number; lng: number };
+
+export type TourRoute = { id: string; ad: string; ozet: string; tur: 'gezi'; duraklar: RouteStop[] };
+
+export type AccessibleRoute = {
+  id: string;
+  ad: string;
+  ozet: string;
+  tur: 'engelsiz';
+  baslangic: RoutePlace;
+  varis: RoutePlace;
+  /** false: `notlar` and walking time are never shown or read. */
+  dogrulandi: boolean;
+  yuruyus_dk: number | null;
   notlar: string[];
-  kaynak: 'osm' | 'elle';
-  /** Where the step ends. */
-  lat: number;
-  lng: number;
 };
 
-export type Route = { id: string; ad: string; ozet: string } & (
-  | { tur: 'gezi'; duraklar: RouteStop[] }
-  | { tur: 'engelsiz'; uyari: string; baslangic: { ad: string; lat: number; lng: number }; adimlar: RouteStep[] }
-);
+export type Route = TourRoute | AccessibleRoute;
 
 export function routes(): Promise<Route[]> {
   return request('/routes');
