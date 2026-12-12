@@ -35,13 +35,19 @@
 
 ## Faz 2 (Faz 1 iPhone testi geçtikten sonra)
 - G15 **Canlı İETT verisi (mutlaka eklenecek)**: durak tabelası görülünce o durağa gelecek otobüsler canlı (İETT SOAP/İBB açık veri); AI bunu ancak veri gelince teklif eder. Servis cevap vermezse örnek veri açıkça "örnek" denerek.
-- G16 Çevrim dışı yedek: internet yoksa cihaz üstü OCR (Apple Vision) ile metin okuma.
+- G16 Çevrim dışı yedek: internet yoksa cihaz üstü OCR (Apple Vision) ile metin okuma. (adım 21)
+- G18 Daha hızlı yanıt: yanıt akış (stream) halinde gelir, ilk cümle hazır olunca okunmaya başlar; basit sahnede ilk kelime < 3 sn. (adım 22)
+- G19 Kalıcı veri: şikayetler ve arama kayıtları sunucu yeniden başlasa da kaybolmaz (Render Postgres, ücretsiz; kurmadan önce sorulur). Fotoğraflar 30 gün sonra silinir. (adım 23)
 
-## Faz 3+
-- Su baskını ve elektrik riski uyarısı; cihaz üstü AI (Apple Foundation Models); gerçek İBB/Beyaz Masa entegrasyonu; masa hesap sistemi.
+## Faz 3 (sonra; her adım önce plan sunar, Ezgi onaylar)
+- G20 Gerçek zamanlı sesli sohbet: LiveKit ses ajanı, kullanıcı sözü kesebilir, ilk ses < 1.5 sn. (adım 30)
+- G21 Su baskını ve elektrik riski uyarısı (etkinlik veri seti). (adım 31)
+- G22 Cihaz üstü AI: internetsizken Apple Foundation Models ile okunan metin üzerine soru-cevap. (adım 32)
+- G23 Gerçek İBB sistemine aktarım ve görevli hesapları (İBB API'si gelince). (adım 33)
+- G24 Android sürümü (TalkBack ile). (adım 34)
 
 ## Kapsam dışı (bu sürüm)
-Android, gerçek İBB sistemlerine aktarım, kalıcı veritabanı, görüşme kaydı, push bildirim, CallKit, yüz bulanıklaştırma, App Store gönderimi, gerçek kullanıcı testleri.
+Faz 1'de: Android, gerçek İBB sistemlerine aktarım, kalıcı veritabanı, görüşme kaydı, push bildirim, CallKit, yüz bulanıklaştırma, App Store gönderimi, gerçek kullanıcı testleri.
 
 ## Kısıtlar
 - Hackathon kuralı: etkinlikten önce yazılmış kod kabul edilmez; tüm uygulama kodu etkinlikte bu promptlarla yazılır. Prova reposundan (ezgivo/test-project-ezgi) **kod kopyalanmaz**.
