@@ -35,7 +35,8 @@ window.STATUS = {
     { id: "32", title: "Faz 3: internetsiz cihaz üstü AI", phase: "Faz 3", model: "opus", effort: "high", after: ["21"], mode: "plan-first", executor: "Claude Code (önce plan, Ezgi onayı)", summary: "Apple Foundation Models ile okunan metin üzerine soru-cevap.", status: "todo", handoff: "" },
     { id: "33", title: "Faz 3: gerçek İBB sistemine aktarım", phase: "Faz 3", model: "opus", effort: "high", after: ["23"], mode: "plan-first", executor: "Claude Code (İBB API'si gelince)", summary: "Onaylanan şikayet İBB sistemine gider; görevli hesapları.", status: "todo", handoff: "" },
     { id: "34", title: "Faz 3: Android sürümü", phase: "Faz 3", model: "sonnet", effort: "high", after: ["M2"], mode: "plan-first", executor: "Claude Code + Android telefon", summary: "TalkBack ile Android'de aynı akışlar.", status: "todo", handoff: "" },
-    { id: "35", title: "Faz 3: gerçek engelsiz yaya navigasyonu", phase: "Faz 3", model: "opus", effort: "high", after: ["47"], mode: "plan-first", executor: "Claude Code (önce plan, Ezgi onayı)", summary: "OSM üstünde erişilebilir rota motoru, adım adım sesli yön.", status: "todo", handoff: "" },
+    { id: "35", title: "Faz 3: gerçek engelsiz yaya navigasyonu", phase: "Faz 3", model: "opus", effort: "high", after: ["47"], mode: "plan-first", executor: "Claude Code (önce plan, Ezgi onayı)", summary: "OSM üstünde erişilebilir rota motoru, adım adım sesli yön.", status: "blocked", handoff: "Plan only (plan/35-plan.md): Valhalla pedestrian type blind, FOSSGIS public server recommended; no app code.
+On hold by Ezgi (2026-12-12); set to todo when she wants it built." },
     { id: "36", title: "Faz 3: Google Maps yedek (tarifeye göre)", phase: "Faz 3", model: "sonnet", effort: "medium", after: ["43"], mode: "plan-first", executor: "Claude Code (ücretli anahtar için Ezgi onayı)", summary: "İETT kapalıyken tarifeye göre saatler.", status: "todo", handoff: "" },
   ],
   open: [
