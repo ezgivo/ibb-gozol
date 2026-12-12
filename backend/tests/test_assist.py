@@ -1,0 +1,193 @@
+import base64
+import json
+from types import SimpleNamespace
+
+import anthropic
+import httpx2
+import pytest
+from fastapi.testclient import TestClient
+
+import assist
+import main
+from config import Settings
+from schemas import ModelTurn
+from sessions import IDLE_SECONDS, store
+
+JPEG = b"\xff\xd8\xff" + b"frame"
+client = TestClient(main.app)
+
+
+def turn(**values) -> ModelTurn:
+    base = {"metin": "Bir bank var.", "devam_sorusu": "Çevreyi anlatayım mı?", "oneri": "yok",
+            "kritik_mi": False, "guven": "yuksek", "zor_mu": False}  # fmt: skip
+    return ModelTurn(**{**base, **values})
+
+
+class FakeClient:
+    """messages.parse çağrılarını kaydeder; sıradaki yanıtı döner."""
+
+    def __init__(self, *replies):
+        self.replies = list(replies)
+        self.calls = []
+        self.messages = self
+
+    def parse(self, **kwargs):
+        self.calls.append(kwargs)
+        reply = self.replies.pop(0) if self.replies else turn()
+        if isinstance(reply, Exception):
+            raise reply
+        return SimpleNamespace(stop_reason="end_turn" if reply else "refusal", parsed_output=reply)
+
+
+@pytest.fixture(autouse=True)
+def reset(monkeypatch):
+    monkeypatch.setattr(assist, "settings", Settings(_env_file=None, anthropic_api_key="x"))
+    main._hits.clear()
+
+
+def use(monkeypatch, *replies) -> FakeClient:
+    fake = FakeClient(*replies)
+    monkeypatch.setattr(assist, "get_client", lambda: fake)
+    return fake
+
+
+def start(data=JPEG, content_type="image/jpeg"):
+    return client.post("/assist/start", files={"image": ("a.jpg", data, content_type)})
+
+
+def ask(session_id, soru="Başka ne var?", data=JPEG):
+    return client.post(f"/assist/{session_id}/ask", files={"image": ("a.jpg", data, "image/jpeg")}, data={"soru": soru})
+
+
+def test_mock_mode(monkeypatch):
+    monkeypatch.setattr(assist, "settings", Settings(_env_file=None, anthropic_api_key=""))
+    body = start().json()
+    assert (body["mock"], body["model"], body["oneri"]) == (True, "mock", "sikayet")
+    assert ask(body["session_id"]).status_code == 200
+
+
+def test_history_and_newest_image(monkeypatch):
+    fake = use(monkeypatch)
+    session_id = start().json()["session_id"]
+    newest = JPEG + b"2"
+    assert ask(session_id, data=newest).status_code == 200
+    messages = fake.calls[1]["messages"]
+    assert [m["role"] for m in messages] == ["user", "assistant", "user"]
+    assert messages[0]["content"] == "Ne görüyorsun?"
+    assert "Bir bank var." in messages[1]["content"]
+    image, text = messages[2]["content"]
+    assert base64.b64decode(image["source"]["data"]) == newest
+    assert text["text"] == "Başka ne var?"
+    assert json.dumps(messages).count('"image"') == 1
+
+
+def test_zor_escalates(monkeypatch):
+    fake = use(monkeypatch, turn(zor_mu=True), turn(metin="Ayrıntılı yanıt."))
+    body = start().json()
+    assert [c["model"] for c in fake.calls] == ["claude-haiku-5-5", "claude-sonnet-5-5"]
+    assert (body["model"], body["metin"]) == ("claude-sonnet-5-5", "Ayrıntılı yanıt.")
+
+
+def test_kritik_adds_ibb_offer(monkeypatch):
+    use(monkeypatch, turn(kritik_mi=True), turn(metin="Bu bir ilaç kutusu."))
+    body = start().json()
+    assert body["kritik_mi"] is True
+    assert body["oneri"] == "ibb_ara"
+    assert body["devam_sorusu"].endswith(" " + assist.IBB_TEKLIFI)
+    assert assist.TRAFIK_UYARISI not in body["metin"]
+
+
+def test_traffic_warning(monkeypatch):
+    use(monkeypatch)
+    session_id = start().json()["session_id"]
+    body = ask(session_id, soru="Karşıya geçebilir miyim?").json()
+    assert body["metin"].endswith(assist.TRAFIK_UYARISI)
+    assert (body["kritik_mi"], body["oneri"]) == (True, "ibb_ara")
+
+
+def test_refusal(monkeypatch):
+    use(monkeypatch, None)
+    response = start()
+    assert response.status_code == 200
+    assert response.json()["guven"] == "dusuk"
+
+
+def test_api_error_is_502(monkeypatch):
+    use(monkeypatch, anthropic.APIConnectionError(request=httpx2.Request("POST", "https://x")))
+    response = start()
+    assert response.status_code == 502
+    assert "ulaşılamadı" in response.json()["mesaj"]
+
+
+def test_keeps_six_frames(monkeypatch):
+    use(monkeypatch)
+    session_id = start().json()["session_id"]
+    for index in range(6):
+        ask(session_id, data=JPEG + bytes([index]))
+    frames = store.get(session_id).frames
+    assert len(frames) == 6
+    assert frames[0] == JPEG + bytes([0])
+
+
+def test_expired_and_unknown_session(monkeypatch):
+    use(monkeypatch)
+    session_id = start().json()["session_id"]
+    store.get(session_id).last_seen -= IDLE_SECONDS + 1
+    for missing in (session_id, "yok"):
+        response = ask(missing)
+        assert response.status_code == 404
+        assert response.json()["mesaj"]
+
+
+@pytest.mark.parametrize(
+    ("data", "status"),
+    [
+        (b"GIF89a", 415),
+        (b"", 400),
+        (JPEG + b"0" * main.MAX_IMAGE_BYTES, 413),
+        (JPEG + b"0" * main.MAX_BODY_BYTES, 413),
+    ],
+    ids=["type", "empty", "image-too-big", "body-too-big"],
+)
+def test_bad_upload(monkeypatch, data, status):
+    fake = use(monkeypatch)
+    response = start(data)
+    assert response.status_code == status
+    assert response.json()["mesaj"]
+    assert not fake.calls
+
+
+def test_missing_field_and_blank_question(monkeypatch):
+    use(monkeypatch)
+    assert client.post("/assist/start").status_code == 400
+    session_id = start().json()["session_id"]
+    assert ask(session_id, soru="  ").status_code == 400
+
+
+def test_rate_limit(monkeypatch):
+    use(monkeypatch)
+    for _ in range(main.RATE_LIMIT):
+        assert start().status_code == 200
+    assert start().status_code == 429
+
+
+def test_wire_request(monkeypatch):
+    bodies = []
+
+    def handler(request):
+        bodies.append(json.loads(request.content))
+        return httpx2.Response(200, json={
+            "id": "msg_1", "type": "message", "role": "assistant", "model": "claude-haiku-5-5",
+            "content": [{"type": "text", "text": turn().model_dump_json()}],
+            "stop_reason": "end_turn", "stop_sequence": None, "usage": {"input_tokens": 1, "output_tokens": 1},
+        })  # fmt: skip
+
+    http_client = httpx2.Client(transport=httpx2.MockTransport(handler))
+    sdk = anthropic.Anthropic(api_key="x", base_url="https://api.test", http_client=http_client)
+    monkeypatch.setattr(assist, "get_client", lambda: sdk)
+    assert start().json()["metin"] == "Bir bank var."
+    body = bodies[0]
+    assert body["model"] == "claude-haiku-5-5"
+    assert body["messages"][-1]["content"][0]["source"]["media_type"] == "image/jpeg"
+    assert body["messages"][-1]["content"][0]["type"] == "image"
+    assert body["output_config"]["format"]["type"] == "json_schema"
