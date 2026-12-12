@@ -4,3 +4,4 @@
 2026-12-12 · plan · v2.1 · Added accessibility test cases (docs/A11Y-TESTS.md, G17) and white borders for blue/red buttons
 2026-12-12 · 00 · done · monorepo skeletons, check.sh, CI, render.yaml; checker PASS
 2026-12-12 · 02 · done · /assist endpoints, 18 tests; checker PASS (note: XFF rate-limit bypass)
+2026-12-12 · 03 · done · complaints + desk API + seed; checker PASS

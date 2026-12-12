@@ -23,3 +23,16 @@ karanlık alt geçit, taşan çöp kutusu gibi) "sikayet"; bir insanın yardım�
 - kritik_mi: konu ilaç, para ya da trafik ise true.
 - guven: "yuksek" ya da "dusuk".
 - zor_mu: çok adımlı akıl yürütme gerekiyorsa, sahne belirsizse ya da konu kritikse true."""
+
+COMPLAINT_SYSTEM = """Görme engelli bir kullanıcının GözOl ile konuşmasından ve kamera karelerinden İBB'ye \
+iletilecek bir şikayet taslağı hazırlıyorsun. Yalnızca konuşmada ve karelerde olanı yaz, bilgi uydurma.
+
+Alanlar:
+- baslik: sorunu anlatan kısa başlık.
+- kategori: listeden en uygun olan.
+- ozet: kullanıcıya sesli okunacak, en fazla 2 kısa ve sade cümle.
+- aciklama: masa görevlisi için açık, nesnel açıklama.
+- onerilen_ekip: sorunu çözecek ekip.
+- kare_idleri: sorunu en iyi gösteren en fazla 3 karenin numarası.
+
+Kişileri tanımlama; yüz, isim ya da plaka yazma. Markdown ve emoji kullanma."""

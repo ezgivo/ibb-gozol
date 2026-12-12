@@ -4,17 +4,30 @@ import threading
 import time
 from collections import defaultdict, deque
 
-from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi import APIRouter, Depends, FastAPI, File, Form, HTTPException, Request, Response, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from starlette.formparsers import MultiPartParser
 
 import assist
+import complaints
+from auth import require_desk_pin
 from config import settings
 from prompts import ILK_SORU
-from schemas import AssistResponse
-from sessions import store
+from schemas import (
+    ApproveRequest,
+    AssistResponse,
+    Complaint,
+    ComplaintCreate,
+    ComplaintCreated,
+    ComplaintDraft,
+    ComplaintPatch,
+    DraftRequest,
+    Durum,
+    RejectRequest,
+)
+from sessions import Session, store
 
 MAX_IMAGE_BYTES = 6 * 1024 * 1024
 MAX_BODY_BYTES = MAX_IMAGE_BYTES + 64 * 1024
@@ -31,7 +44,7 @@ class BodyLimit:
         self.app = app
 
     async def __call__(self, scope, receive, send):
-        if scope["type"] != "http" or scope["method"] != "POST":
+        if scope["type"] != "http" or scope["method"] not in ("POST", "PATCH"):
             return await self.app(scope, receive, send)
         messages, size = [], 0
         while True:
@@ -51,6 +64,9 @@ class BodyLimit:
 
 app = FastAPI(title="GözOl API")
 app.add_middleware(BodyLimit)
+if settings.seed_demo_data == "1":
+    complaints.store.seed_demo()
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origin_list,
@@ -98,14 +114,16 @@ def read_image(image: UploadFile) -> tuple[bytes, str]:
         raise HTTPException(400, "Fotoğraf boş.")
     if len(data) > MAX_IMAGE_BYTES:
         raise HTTPException(413, TOO_LARGE)
-    # Bildirilen türe değil dosyanın ilk baytlarına güvenilir.
-    if data.startswith(b"\xff\xd8\xff"):
-        return data, "image/jpeg"
-    if data.startswith(b"\x89PNG\r\n\x1a\n"):
-        return data, "image/png"
-    if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
-        return data, "image/webp"
+    if media_type := assist.media_type_of(data):
+        return data, media_type
     raise HTTPException(415, "Yalnızca JPEG, PNG ya da WebP fotoğraf gönderilebilir.")
+
+
+def require_session(session_id: str) -> Session:
+    session = store.get(session_id)
+    if not session:
+        raise HTTPException(404, "Oturum bulunamadı ya da süresi doldu. Yeniden yardım iste.")
+    return session
 
 
 @app.get("/health")
@@ -131,11 +149,79 @@ def assist_start(image: UploadFile = File()) -> AssistResponse:
 
 @app.post("/assist/{session_id}/ask", dependencies=[Depends(rate_limit)])
 def assist_ask(session_id: str, image: UploadFile = File(), soru: str = Form()) -> AssistResponse:
-    session = store.get(session_id)
-    if not session:
-        raise HTTPException(404, "Oturum bulunamadı ya da süresi doldu. Yeniden yardım iste.")
+    session = require_session(session_id)
     soru = soru.strip()
     if not soru or len(soru) > MAX_SORU_CHARS:
         raise HTTPException(400, "Soru boş ya da çok uzun.")
     data, media_type = read_image(image)
     return assist.answer(session, data, media_type, soru)
+
+
+@app.post("/complaints/draft", dependencies=[Depends(rate_limit)])
+def complaint_draft(body: DraftRequest) -> ComplaintDraft:
+    return complaints.make_draft(require_session(body.session_id))
+
+
+@app.post("/complaints", dependencies=[Depends(rate_limit)])
+def complaint_create(body: ComplaintCreate) -> ComplaintCreated:
+    frames = list(require_session(body.session_id).frames)
+    item = complaints.store.create(
+        baslik=body.baslik,
+        kategori=body.kategori,
+        ozet=body.ozet,
+        aciklama=body.aciklama,
+        ekip=body.onerilen_ekip,
+        konum=body.konum,
+        photos=[frames[i] for i in complaints.pick_frames(body.kare_idleri, len(frames))],
+    )
+    return ComplaintCreated(id=item.id, mesaj=f"Şikayetiniz alındı, numarası {item.id}.")
+
+
+desk = APIRouter(prefix="/desk", dependencies=[Depends(require_desk_pin)])
+
+
+def found(item: Complaint | None) -> Complaint:
+    if not item:
+        raise HTTPException(404, "Şikayet bulunamadı.")
+    return item
+
+
+@app.exception_handler(complaints.NotPending)
+def not_pending(_: Request, __: complaints.NotPending) -> JSONResponse:
+    return JSONResponse({"mesaj": "Bu şikayet zaten sonuçlandırılmış."}, status_code=409)
+
+
+@desk.get("/complaints")
+def desk_list(durum: Durum | None = None) -> list[Complaint]:
+    return complaints.store.list(durum)
+
+
+@desk.get("/complaints/{complaint_id}")
+def desk_detail(complaint_id: int) -> Complaint:
+    return found(complaints.store.get(complaint_id))
+
+
+@desk.patch("/complaints/{complaint_id}")
+def desk_edit(complaint_id: int, body: ComplaintPatch) -> Complaint:
+    return found(complaints.store.update(complaint_id, body))
+
+
+@desk.post("/complaints/{complaint_id}/approve")
+def desk_approve(complaint_id: int, body: ApproveRequest) -> Complaint:
+    return found(complaints.store.approve(complaint_id, body.ekip))
+
+
+@desk.post("/complaints/{complaint_id}/reject")
+def desk_reject(complaint_id: int, body: RejectRequest | None = None) -> Complaint:
+    return found(complaints.store.reject(complaint_id, body.neden if body else None))
+
+
+@desk.get("/complaints/{complaint_id}/photos/{n}")
+def desk_photo(complaint_id: int, n: int) -> Response:
+    photos = found(complaints.store.get(complaint_id)).photos
+    if not 0 <= n < len(photos):
+        raise HTTPException(404, "Fotoğraf bulunamadı.")
+    return Response(photos[n], media_type=assist.media_type_of(photos[n]), headers={"Cache-Control": "no-store"})
+
+
+app.include_router(desk)
