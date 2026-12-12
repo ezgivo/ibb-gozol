@@ -17,8 +17,9 @@
 7. Masa ekranı: sağda dar şikayet akışı; birini açınca AI metnini düzenler, ekibi seçer, **Onayla ve aktar** ya da **Reddet**. Arama gelince sesli uyarı → Kabul et → solda görüntü, yanında arayanın konumu haritada.
 
 ## Gereksinimler (Faz 1)
-- G1 Tasarım: font **Atkinson Hyperlegible Next** (OFL, uygulama ve masa); sarı `#FFD60A` + siyah yazı, mavi `#0A3FD6` + beyaz yazı, bitir kırmızısı `#D70015` + beyaz; koyu arka plan. Tüm metin/arka plan çiftleri ≥ 4.5:1 kontrast.
+- G1 Tasarım: font **Atkinson Hyperlegible Next** (OFL, uygulama ve masa); sarı `#FFD60A` + siyah yazı, mavi `#0A3FD6` + beyaz yazı, bitir kırmızısı `#D70015` + beyaz; koyu arka plan. Tüm metin/arka plan çiftleri ≥ 4.5:1 kontrast; buton kenarı arka plana karşı ≥ 3:1 olmalı, bu yüzden mavi ve kırmızı butonlarda 3 pt beyaz kenarlık var (mavi ↔ koyu kamera 2.7:1). Renk hiçbir yerde tek ipucu değildir (yazı + konum).
 - G2 Erişilebilirlik (Apple VoiceOver kuralları): her kontrolde `accessibilityRole`, Türkçe `accessibilityLabel` + `accessibilityHint`; dokunma alanı ≥ 64 pt; çift dokunma VoiceOver'ın kendi davranışıdır, **özel çift tıklama yazılmaz** (VoiceOver kapalıyken tek dokunuş çalışır); durum değişiklikleri `announceForAccessibility` ile duyurulur, VoiceOver ile TTS üst üste binmez; Dynamic Type desteklenir (yazılar `allowFontScaling`, düzen büyük yazıda taşmaz); önemli olaylarda titreşim (expo-haptics); kamera görüntüsü erişilebilirlik ağacından gizlenir; ekran açıldığında odak ilk butona gider; Magic Tap (görüşmede bitir) ve Escape (iki parmak Z: geri) desteklenir.
+- G17 Erişilebilirlik testleri: docs/A11Y-TESTS.md'deki senaryolar (VoiceOver, az görme, en büyük yazı, kalın metin, kontrastı artır, renkleri tersine çevir, gri tonlama ve renk körlüğü filtreleri, hareketi azalt, güneş ışığı, büyüteç, Sesli Kontrol, izin reddi, internet yok; masa için klavye ve %200 yakınlaştırma). Kontrast oranları otomatik test edilir; cihaz senaryoları M1'de tek tek denenir ve sonuçlar dosyaya yazılır.
 - G3 İzinler: kamera, mikrofon, konuşma tanıma, konum (yalnızca uygulama kullanılırken). Türkçe açıklama metinleri app.json'da; reddedilen izin için Türkçe sesli açıklama + Ayarlar'a götüren buton; ilgili özellik gizlenir.
 - G4 AI oturumu: `POST /assist/start` (foto) ve `POST /assist/{oturum}/ask` (foto + soru). Sunucu oturumu bellekte tutar (metin geçmişi + son 6 kare RAM'de, 15 dk boşta kalınca silinir). Yanıt: `{metin, devam_sorusu, oneri: "yok"|"sikayet"|"ibb_ara", kritik_mi, guven, model, sure_ms, mock}`. Metin en fazla 2–3 kısa Türkçe cümle; ilk yanıt en fazla 2 cümle.
 - G5 Model seçimi (kendi seçer): her soru önce `claude-haiku-5-5` ile yanıtlanır; Haiku yapılandırılmış çıktıda `zor_mu=true` derse (çok adımlı akıl yürütme, belirsiz sahne, ilaç/para/trafik gibi kritik konu) aynı istek `claude-sonnet-5-5` ile tekrarlanır. Şikayet özeti her zaman Sonnet. Her çağrının modeli ve süresi loglanır.
@@ -84,6 +85,7 @@ Yok; durum sayfası (plan/plan.html) yeterli.
 - MCP sunucusu gerekmez (Render kurulumu dışında tarayıcı).
 
 ## Bitti tanımı ve uçtan uca kontrol (Faz 1)
-- `scripts/check.sh all` → ALL CHECKS PASSED; GitHub Actions CI yeşil.
+- `scripts/check.sh all` → ALL CHECKS PASSED (kontrast testi dahil); GitHub Actions CI yeşil.
+- docs/A11Y-TESTS.md'deki B ve C senaryolarının hepsi ✓ (✗ olanlar Faz 2'den önce düzeltilir).
 - Render: `https://<gozol-api>/health` → `{ok:true, ai_mock:false, livekit_mock:false}`; masa adresi açılıyor.
 - iPhone (development build, gerçek anahtarlar, VoiceOver açık): izinler istenir → YARDIM İSTE → 6 sn içinde sesli betimleme + devam sorusu → otomatik dinleme → takip sorusu yeni kareyle yanıtlanır → "şikayet oluştur" → kısa özet + onay → masada şikayet görünür, görevli düzenleyip onaylar → İBB ARA → masada sesli uyarı, kabul, görüntü + harita konumu → ARAMAYI BİTİR onayla biter.
