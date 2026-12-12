@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { confirmSentence, placeLabel } from '../src/lib/complaint-text.ts';
+import { confirmSentence, fullPlaceLabel, placeLabel } from '../src/lib/complaint-text.ts';
 import { yesNo } from '../src/lib/intent.ts';
 
 test('onay cümlesi konumla', () => {
@@ -28,4 +28,13 @@ test('yer adı', () => {
 test('"gönder" onaydır, "gönderme" değildir', () => {
   assert.equal(yesNo('Gönder.'), 'yes');
   assert.equal(yesNo('gönderme'), null);
+});
+
+test('fullPlaceLabel keeps the street and drops repeats', () => {
+  assert.equal(
+    fullPlaceLabel({ street: 'Moda Caddesi', district: 'Caferağa', subregion: 'Kadıköy', city: 'İstanbul' }),
+    'Moda Caddesi, Caferağa, Kadıköy, İstanbul',
+  );
+  assert.equal(fullPlaceLabel({ subregion: 'İstanbul', city: 'İstanbul' }), 'İstanbul');
+  assert.equal(fullPlaceLabel(undefined), null);
 });

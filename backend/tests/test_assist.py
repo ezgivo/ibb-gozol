@@ -77,8 +77,32 @@ def test_history_and_newest_image(monkeypatch):
     assert "Bir bank var." in messages[1]["content"]
     image, text = messages[2]["content"]
     assert base64.b64decode(image["source"]["data"]) == newest
-    assert text["text"] == "Başka ne var?"
+    assert text["text"] == "[Konum: bilinmiyor]\nBaşka ne var?"
     assert json.dumps(messages).count('"image"') == 1
+
+
+def test_location_reaches_model(monkeypatch):
+    fake = use(monkeypatch)
+    konum = {"lat": 41.0369, "lng": 28.985, "dogruluk_m": 12.4, "adres": "Taksim, Beyoğlu"}
+    response = client.post(
+        "/assist/start", files={"image": ("a.jpg", JPEG, "image/jpeg")}, data={"konum": json.dumps(konum)}
+    )
+    assert response.status_code == 200
+    text = fake.calls[0]["messages"][-1]["content"][1]["text"]
+    assert text.startswith("[Konum: Taksim, Beyoğlu (yaklaşık 12 m sapma)]")
+    assert "41.03" not in text
+
+
+def test_bad_location_is_ignored(monkeypatch):
+    fake = use(monkeypatch)
+    session_id = start().json()["session_id"]
+    response = client.post(
+        f"/assist/{session_id}/ask",
+        files={"image": ("a.jpg", JPEG, "image/jpeg")},
+        data={"soru": "Neredeyim?", "konum": '{"lat": 999}'},
+    )
+    assert response.status_code == 200
+    assert fake.calls[1]["messages"][-1]["content"][1]["text"].startswith("[Konum: bilinmiyor]")
 
 
 def test_zor_escalates(monkeypatch):

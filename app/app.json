@@ -63,7 +63,7 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "GözOl şikayete ve İBB aramasına konumunu eklemek için, yalnızca uygulama açıkken konumunu kullanır.",
+          "locationWhenInUsePermission": "GözOl nerede olduğunu söyleyebilmek, şikayete ve İBB aramasına konumunu eklemek için yalnızca uygulama açıkken konumunu kullanır.",
           "locationAlwaysAndWhenInUsePermission": false,
           "locationAlwaysPermission": false,
           "locationFullAccuracyPermission": false,

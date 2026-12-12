@@ -8,7 +8,7 @@ export const PERMISSIONS: { key: PermissionKey; title: string; reason: string }[
   { key: 'camera', title: 'Kamera', reason: 'gördüğünü anlatmak ve görevliye göstermek için' },
   { key: 'microphone', title: 'Mikrofon', reason: 'sorularını duymak ve görüşme için' },
   { key: 'speech', title: 'Konuşma tanıma', reason: 'sesini yazıya çevirmek için' },
-  { key: 'location', title: 'Konum', reason: 'şikayete ve aramaya konumunu eklemek için (yalnızca uygulama açıkken)' },
+  { key: 'location', title: 'Konum', reason: 'nerede olduğunu söylemek, şikayete ve aramaya konumunu eklemek için (yalnızca uygulama açıkken)' },
 ];
 
 export const CAMERA_DENIED_MESSAGE =
@@ -18,7 +18,7 @@ const DENIED_EFFECT: Record<PermissionKey, string> = {
   camera: 'Kamera izni kapalı: gördüğünü anlatamam.',
   microphone: 'Mikrofon izni kapalı: sesini duyamam, butonları kullanabilirsin.',
   speech: 'Konuşma tanıma izni kapalı: sesli soru soramazsın, butonları kullanabilirsin.',
-  location: 'Konum izni kapalı: şikayete ve aramaya konum eklenmez.',
+  location: 'Konum izni kapalı: nerede olduğunu söyleyemem, şikayete ve aramaya konum eklenmez.',
 };
 
 export function deniedKeys(statuses: Statuses): PermissionKey[] {

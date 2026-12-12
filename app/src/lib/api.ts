@@ -59,12 +59,19 @@ function imageForm(image: Blob): FormData {
   return form;
 }
 
-export function assistStart(image: Blob): Promise<AssistResponse> {
-  return request('/assist/start', { method: 'POST', body: imageForm(image) });
+/** The location is optional: the assistant answers without it too. */
+function assistForm(image: Blob, konum: Konum | null): FormData {
+  const form = imageForm(image);
+  if (konum) form.append('konum', JSON.stringify(konum));
+  return form;
 }
 
-export function assistAsk(sessionId: string, image: Blob, soru: string): Promise<AssistResponse> {
-  const form = imageForm(image);
+export function assistStart(image: Blob, konum: Konum | null = null): Promise<AssistResponse> {
+  return request('/assist/start', { method: 'POST', body: assistForm(image, konum) });
+}
+
+export function assistAsk(sessionId: string, image: Blob, soru: string, konum: Konum | null = null): Promise<AssistResponse> {
+  const form = assistForm(image, konum);
   form.append('soru', soru.slice(0, 1000));
   return request(`/assist/${encodeURIComponent(sessionId)}/ask`, { method: 'POST', body: form });
 }

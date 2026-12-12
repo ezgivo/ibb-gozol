@@ -11,7 +11,7 @@ from pydantic import BaseModel, ValidationError
 
 from config import settings
 from prompts import ASSIST_SYSTEM
-from schemas import AssistResponse, ModelTurn
+from schemas import AssistResponse, Konum, ModelTurn
 from sessions import Session, store
 
 log = logging.getLogger("uvicorn.error")
@@ -47,13 +47,26 @@ def get_client() -> anthropic.Anthropic:
     return anthropic.Anthropic(api_key=settings.anthropic_api_key, timeout=30.0, max_retries=1)
 
 
-def _build_messages(session: Session, frame: bytes, media_type: str, soru: str) -> list[dict]:
+def konum_text(konum: Konum | None) -> str:
+    """Modele verilen konum satırı. Koordinat verilmez: model adres uydurmasın."""
+    if konum is None:
+        return "[Konum: bilinmiyor]"
+    if not konum.adres:
+        return "[Konum: alındı ama adres bulunamadı]"
+    dogruluk = f" (yaklaşık {round(konum.dogruluk_m)} m sapma)" if konum.dogruluk_m is not None else ""
+    return f"[Konum: {konum.adres}{dogruluk}]"
+
+
+def _build_messages(
+    session: Session, frame: bytes, media_type: str, soru: str, konum: Konum | None = None
+) -> list[dict]:
     messages = [{"role": turn["rol"], "content": turn["metin"]} for turn in session.turns]
     image = {
         "type": "image",
         "source": {"type": "base64", "media_type": media_type, "data": base64.b64encode(frame).decode()},
     }
-    messages.append({"role": "user", "content": [image, {"type": "text", "text": soru}]})
+    text = f"{konum_text(konum)}\n{soru}"
+    messages.append({"role": "user", "content": [image, {"type": "text", "text": text}]})
     return messages
 
 
@@ -116,14 +129,14 @@ def _apply_rules(turn: ModelTurn, soru: str) -> ModelTurn:
     return turn.model_copy(update=changes)
 
 
-def answer(session: Session, frame: bytes, media_type: str, soru: str) -> AssistResponse:
+def answer(session: Session, frame: bytes, media_type: str, soru: str, konum: Konum | None = None) -> AssistResponse:
     started = time.monotonic()
     store.add_frame(session.id, frame)
     mock = settings.ai_mock
     if mock:
         turn, model = MOCK, "mock"
     else:
-        turn, model = _ask_models(_build_messages(session, frame, media_type, soru))
+        turn, model = _ask_models(_build_messages(session, frame, media_type, soru, konum))
     turn = _apply_rules(turn, soru)
     store.add_turn(session.id, "user", soru)
     store.add_turn(session.id, "assistant", f"{turn.metin} {turn.devam_sorusu}")

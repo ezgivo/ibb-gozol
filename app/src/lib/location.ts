@@ -3,6 +3,8 @@ import * as Location from 'expo-location';
 import type { Konum } from './api';
 import { placeLabel } from './complaint-text';
 
+type Address = Parameters<typeof placeLabel>[0];
+
 const FIX_TIMEOUT_MS = 5000;
 const GEOCODE_TIMEOUT_MS = 2000;
 
@@ -18,24 +20,39 @@ function within<T>(promise: Promise<T>, ms: number): Promise<T | null> {
   });
 }
 
+type Options = {
+  /** false: never shows the iOS permission prompt, only checks it. */
+  ask?: boolean;
+  fixMs?: number;
+  geocodeMs?: number;
+  label?: (address: Address) => string | null;
+};
+
 /** One when-in-use reading with a place name. Never throws: a complaint can go without it (G13). */
-export async function readLocation(): Promise<LocationResult> {
+export async function readLocation({
+  ask = true,
+  fixMs = FIX_TIMEOUT_MS,
+  geocodeMs = GEOCODE_TIMEOUT_MS,
+  label = placeLabel,
+}: Options = {}): Promise<LocationResult> {
   try {
-    const permission = await Location.requestForegroundPermissionsAsync();
+    const permission = ask
+      ? await Location.requestForegroundPermissionsAsync()
+      : await Location.getForegroundPermissionsAsync();
     if (!permission.granted) return { konum: null, denied: true };
     const position = await within(
       Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }),
-      FIX_TIMEOUT_MS,
+      fixMs,
     );
     if (!position) return { konum: null, denied: false };
     const { latitude, longitude, accuracy } = position.coords;
-    const places = await within(Location.reverseGeocodeAsync({ latitude, longitude }), GEOCODE_TIMEOUT_MS);
+    const places = await within(Location.reverseGeocodeAsync({ latitude, longitude }), geocodeMs);
     return {
       konum: {
         lat: latitude,
         lng: longitude,
         dogruluk_m: accuracy !== null && accuracy >= 0 ? accuracy : null,
-        adres: placeLabel(places?.[0]),
+        adres: label(places?.[0]),
       },
       denied: false,
     };
