@@ -75,7 +75,7 @@ textarea { resize: vertical; }
   background: #fff;
   border-bottom: 1px solid var(--line);
 }
-.logo { width: 36px; height: 36px; border-radius: 10px; background: var(--blue); }
+.logo { height: 32px; width: auto; }
 .online { color: var(--green); font-weight: 700; }
 .offline { color: #b00012; font-weight: 700; }
 .banner { padding: 8px 24px; font-weight: 700; }

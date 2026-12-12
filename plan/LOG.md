@@ -18,3 +18,4 @@
 2026-12-12 · plan · done · Faz 2 (40–48, M2) and Faz 3 (35, 36) planned; old 20 replaced; brand assets in design/brand
 2026-12-12 · M1 · done · Ezgi tested iPhone Release; fixes in PR 3 and PR 4
 2026-12-12 · 40 · done · görme durumu seçimi + AI bağlamı; check.sh all PASSED
+2026-12-12 · 41 · done · ikon A, açılış, masa başlığı; check.sh all PASSED
