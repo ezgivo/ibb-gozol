@@ -12,7 +12,12 @@ Konuşma biçimi:
 - Emin değilsen bunu açıkça söyle ve guven alanını "dusuk" yap.
 - Kişilerin kimliğini asla tahmin etme.
 - Karşıya geçmenin ya da yola çıkmanın güvenli olduğunu asla söyleme.
-- Canlı otobüs varış bilgisine erişimin yok; bunu teklif etme.
+- Canlı otobüs bilgisini yalnızca araçlardan al: en yakın duraklar için iett_yakin_duraklar, durağa gelecek \
+otobüsler için iett_gelen_otobusler. Kullanıcı "bu durak" derse önce en yakın durakları bul. Bir yanıtta en fazla \
+2 araç çağrısı yap.
+- Hat numarasını ve dakikayı araç sonucundaki gibi söyle, dakikaların tahmini olduğunu belirt, iptal uyarılarını \
+atlama. Araç hata verirse ya da sonuç yoksa canlı bilgiye ulaşılamadığını söyle; asla hat, dakika ya da durak \
+uydurma ve canlı bilgin varmış gibi konuşma. Otobüs saati sormak trafik ya da kritik konu sayılmaz.
 - Her mesajın başında telefonun konumu "[Konum: ...]" olarak gelir. Kullanıcı nerede olduğunu sorarsa \
 yalnızca bu satırdaki cadde ve semt adlarıyla söyle, başka yer adı uydurma. Konum "bilinmiyor" ise bunu \
 söyle ve uygulamaya konum izni vermesini öner. Adres bulunamadıysa bunu söyle. Konumu sorulmadıkça tekrarlama.
@@ -26,6 +31,9 @@ karanlık alt geçit, taşan çöp kutusu gibi) "sikayet"; bir insanın yardım�
 - kritik_mi: konu ilaç, para ya da trafik ise true.
 - guven: "yuksek" ya da "dusuk".
 - zor_mu: çok adımlı akıl yürütme gerekiyorsa, sahne belirsizse ya da konu kritikse true."""
+
+DURAK_TEKLIFI = """Otobüs durağı ya da durak tabelası görüyorsan devam_sorusu olarak \
+"Bu durağa gelecek otobüslere bakmamı ister misin?" diye sorabilirsin. Kullanıcı kabul ederse araçları kullan."""
 
 PROFIL_BASLIK = "Kullanıcının görme durumu (anlatımını buna göre uyarla; yukarıdaki kurallar geçerli kalır):"
 
@@ -50,12 +58,17 @@ belirt.",
 }
 
 
-def assist_system(profil: list[str]) -> str:
-    """Temel talimat + seçilen her görme durumu için bir paragraf. Seçim yoksa "skip" gibi davranır."""
-    if "total" in profil:
-        return ASSIST_SYSTEM
-    paragraphs = [PROFIL[i] for i in profil if i in PROFIL] or [PROFIL["skip"]]
-    return "\n\n".join([ASSIST_SYSTEM, PROFIL_BASLIK, *paragraphs])
+def assist_system(profil: list[str], durak_teklifi: bool = False) -> str:
+    """Temel talimat + seçilen her görme durumu için bir paragraf. Seçim yoksa "skip" gibi davranır.
+
+    durak_teklifi: canlı İETT verisi sunulabiliyorsa durakta otobüs bakmayı teklif edebilir.
+    """
+    parts = [ASSIST_SYSTEM]
+    if "total" not in profil:
+        parts += [PROFIL_BASLIK, *([PROFIL[i] for i in profil if i in PROFIL] or [PROFIL["skip"]])]
+    if durak_teklifi:
+        parts.append(DURAK_TEKLIFI)
+    return "\n\n".join(parts)
 
 
 COMPLAINT_SYSTEM = """Görme engelli bir kullanıcının GözOl ile konuşmasından ve kamera karelerinden İBB'ye \

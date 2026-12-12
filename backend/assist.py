@@ -1,6 +1,7 @@
 """Fotoğraf + soru -> kısa Türkçe yanıt. Önce Haiku, zor ya da kritikse Sonnet (K4)."""
 
 import base64
+import json
 import logging
 import re
 import time
@@ -9,6 +10,7 @@ from functools import lru_cache
 import anthropic
 from pydantic import BaseModel, ValidationError
 
+import iett
 from config import settings
 from prompts import assist_system
 from schemas import AssistResponse, Konum, ModelTurn
@@ -19,6 +21,10 @@ log = logging.getLogger("uvicorn.error")
 IBB_TEKLIFI = "İBB ekiplerine bağlanmak ister misin?"
 TRAFIK_UYARISI = "Trafikte sadece yapay zekâya güvenme."
 TRAFIK = re.compile(r"\b(trafik|karşıya|yaya geçidi|kavşak|araç|araba|kırmızı ışık|yeşil ışık)")
+# İETT yanıtında varış saatinden söz eden cümlede "trafik" ve "araç" tehlike sayılmaz; diğer kelimeler sayılır.
+VARIS_CUMLESI = re.compile(r"dakika|ne zaman|kaçta|\bsefer|canlı")
+VARIS_SOZU = re.compile(r"\b(trafik|araç)\w*")
+TURN_FORMAT = {"format": {"type": "json_schema", "schema": anthropic.transform_schema(ModelTurn)}}
 
 FALLBACK = ModelTurn(
     metin="Bunu net olarak anlayamadım.",
@@ -36,6 +42,101 @@ MOCK = ModelTurn(
     guven="yuksek",
     zor_mu=False,
 )
+
+
+MAX_TOOL_CALLS = 2  # Bir kullanıcı mesajı başına (G28).
+
+
+def _tool(name: str, description: str, **properties: str) -> dict:
+    schema = {
+        "type": "object",
+        "properties": {key: {"type": "string", "description": text} for key, text in properties.items()},
+        "additionalProperties": False,
+    }
+    return {"name": name, "description": description, "strict": True, "input_schema": schema}
+
+
+TOOLS = [
+    # Koordinat parametresi yok: konumu sunucu ekler, model koordinat görmez ve uyduramaz.
+    _tool(
+        "iett_yakin_duraklar",
+        "Kullanıcının bulunduğu yere en yakın İETT duraklarını, kodlarını, yönlerini ve geçen hatları verir. "
+        "Telefonun konumu kendiliğinden kullanılır.",
+    ),
+    _tool(
+        "iett_gelen_otobusler",
+        "Bir durağa gelecek otobüsleri canlı verilerden tahmini dakikayla, iptal ve güzergâh uyarılarıyla verir. "
+        "durak_kodu ya da durak_adi gerekir.",
+        durak_kodu="İETT durak kodu (iett_yakin_duraklar sonucundan).",
+        durak_adi="Durak adı; kod bilinmiyorsa.",
+        hat="Yalnızca bu hat sorulduysa hat numarası, örneğin 500T.",
+    ),
+]
+
+
+def _fold(text: str) -> str:
+    return text.replace("İ", "i").replace("I", "ı").lower().strip()
+
+
+class TurnTools:
+    """Bir mesaj boyunca araç çağrıları. Haiku ve Sonnet aynı sınırı ve sonuçları paylaşır."""
+
+    def __init__(self, konum: Konum | None) -> None:
+        self.konum = konum
+        self.results: dict[str, dict] = {}
+
+    def run(self, name: str, args: dict) -> dict:
+        """tool_result bloğunun content / is_error alanları."""
+        key = f"{name} {json.dumps(args, sort_keys=True)}"
+        if key in self.results:
+            return self.results[key]
+        if len(self.results) >= MAX_TOOL_CALLS:
+            return {"content": "Bu mesaj için araç çağrısı sınırı doldu.", "is_error": True}
+        try:
+            result = {"content": json.dumps(self._call(name, args), ensure_ascii=False)}
+        except iett.IettError as error:
+            result = {"content": str(error), "is_error": True}
+        except (AttributeError, KeyError, TypeError, ValueError) as error:  # Bozuk İETT verisi sohbeti düşürmesin.
+            log.warning("assist tool=%s error %s", name, type(error).__name__)
+            result = {"content": iett.ULASILAMADI, "is_error": True}
+        log.info("assist tool=%s ok=%s", name, not result.get("is_error"))
+        self.results[key] = result
+        return result
+
+    def _call(self, name: str, args: dict) -> dict:
+        if name == "iett_yakin_duraklar":
+            if self.konum is None:
+                raise iett.IettError("Konum bilinmiyor; yakındaki duraklar bulunamıyor.")
+            index = iett.load_index()
+            found = iett.nearby(self.konum.lat, self.konum.lng)
+            return {"duraklar": [{**d, "hatlar": index.get(d["kod"], [])} for d in found]}
+        if name != "iett_gelen_otobusler":
+            raise iett.IettError("Bilinmeyen araç.")
+        kod = (args.get("durak_kodu") or "").strip()
+        if not kod:
+            matches = self._stops_named(args.get("durak_adi") or "")
+            if not matches:
+                raise iett.IettError("Bu adla bir durak bulunamadı.")
+            # Konum yoksa aynı adlı duraklardan birini seçemeyiz: model kullanıcıya sorar.
+            if len(matches) > 1 and self.konum is None:
+                return {"birden_fazla_durak": matches[:5]}
+            kod = matches[0]["kod"]
+        result = iett.arrivals(kod, args.get("hat"))
+        if result is None:
+            raise iett.IettError("Bu kodla bir durak bulunamadı.")
+        stop = iett.stops().get(kod, {})
+        return {"durak_adi": stop.get("ad"), "durak_yonu": stop.get("yon"), **result}
+
+    def _stops_named(self, name: str) -> list[dict]:
+        """Adı eşleşen duraklar; konum varsa en yakını başta."""
+        wanted = _fold(name)
+        if not wanted:
+            return []
+        index = iett.load_index()
+        found = [s for code, s in iett.stops().items() if wanted in _fold(s["ad"]) and (not index or code in index)]
+        if self.konum:
+            found.sort(key=lambda s: iett.meters(self.konum.lat, self.konum.lng, s["lat"], s["lng"]))
+        return [{"kod": s["kod"], "ad": s["ad"], "yon": s["yon"]} for s in found]
 
 
 class AssistError(Exception):
@@ -83,14 +184,19 @@ def media_type_of(data: bytes) -> str | None:
 
 def parse[T: BaseModel](model: str, system: str, messages: list[dict], output: type[T], max_tokens: int = 1500) -> T | None:
     """None: model reddetti ya da geçerli yapılandırılmış çıktı vermedi."""
+    response = _request(model, system, messages, max_tokens, output_format=output)
+    return None if response is None or response.stop_reason == "refusal" else response.parsed_output
+
+
+def _request(model: str, system: str, messages: list[dict], max_tokens: int, **extra):
+    """Tek messages.parse çağrısı. None: geçerli yapılandırılmış çıktı yok."""
     started = time.monotonic()
     try:
         response = get_client().messages.parse(
-            model=model, max_tokens=max_tokens, system=system, messages=messages, output_format=output
+            model=model, max_tokens=max_tokens, system=system, messages=messages, **extra
         )
-        result = None if response.stop_reason == "refusal" else response.parsed_output
     except ValidationError:
-        result = None
+        response = None
     except anthropic.APIConnectionError as error:
         raise AssistError("Yapay zekâya ulaşılamadı. Lütfen tekrar dene.") from error
     except anthropic.RateLimitError as error:
@@ -100,26 +206,67 @@ def parse[T: BaseModel](model: str, system: str, messages: list[dict], output: t
         raise AssistError("Yapay zekâ yanıt veremedi. Lütfen tekrar dene.") from error
     finally:
         log.info("assist model=%s duration_ms=%d", model, (time.monotonic() - started) * 1000)
-    return result
+    return response
 
 
-def _ask_models(system: str, messages: list[dict]) -> tuple[ModelTurn, str]:
+def _turn_of(response) -> ModelTurn | None:
+    for block in reversed(response.content):
+        if block.type == "text":
+            try:
+                return ModelTurn.model_validate_json(block.text)
+            except ValidationError:
+                continue
+    return None
+
+
+def _converse(model: str, system: str, messages: list[dict], tools: TurnTools) -> ModelTurn | None:
+    """Araç döngüsü: model araç istedikçe çalıştırır, sonunda yapılandırılmış yanıtı döner."""
+    messages = list(messages)
+    used = 0
+    while True:
+        # output_format değil: SDK, tool_use yanındaki düz metni de şemaya göre doğrulamaya çalışıp hata verir.
+        extra: dict = {"tools": TOOLS, "output_config": TURN_FORMAT}
+        if used >= MAX_TOOL_CALLS:
+            extra["tool_choice"] = {"type": "none"}
+        response = _request(model, system, messages, 1500, **extra)
+        if response is None or response.stop_reason == "refusal":
+            return None
+        if response.stop_reason != "tool_use":
+            return _turn_of(response)
+        calls = [block for block in response.content if block.type == "tool_use"]
+        if not calls or used >= MAX_TOOL_CALLS:
+            return None
+        used += len(calls)
+        results = [{"type": "tool_result", "tool_use_id": c.id, **tools.run(c.name, c.input)} for c in calls]
+        messages += [{"role": "assistant", "content": response.content}, {"role": "user", "content": results}]
+
+
+def _ask_models(system: str, messages: list[dict], tools: TurnTools) -> tuple[ModelTurn, str]:
     model = settings.model_simple
-    turn = parse(model, system, messages, ModelTurn)
+    turn = _converse(model, system, messages, tools)
     kritik = False
     if turn and (turn.zor_mu or turn.kritik_mi):
         kritik = turn.kritik_mi
         model = settings.model_complex
-        turn = parse(model, system, messages, ModelTurn)
+        turn = _converse(model, system, messages, tools)
     turn = turn or FALLBACK
     return turn.model_copy(update={"kritik_mi": kritik or turn.kritik_mi}), model
 
 
-def _apply_rules(turn: ModelTurn, soru: str) -> ModelTurn:
-    """G6 güvenlik kuralları: model unutsa da uygulanır."""
-    text = f"{soru} {turn.metin}".replace("I", "ı").replace("İ", "i").lower()
+def _is_traffic(texts: list[str], otobus: bool) -> bool:
+    for text in texts:
+        for sentence in re.split(r"(?<=[.!?])\s+", _fold(text)):
+            if otobus and VARIS_CUMLESI.search(sentence):
+                sentence = VARIS_SOZU.sub("", sentence)
+            if TRAFIK.search(sentence):
+                return True
+    return False
+
+
+def _apply_rules(turn: ModelTurn, soru: str, otobus: bool = False) -> ModelTurn:
+    """G6 güvenlik kuralları: model unutsa da uygulanır. otobus: bu yanıtta İETT aracı kullanıldı."""
     changes: dict = {}
-    if TRAFIK.search(text):
+    if _is_traffic([soru, turn.metin], otobus):
         changes["metin"] = f"{turn.metin} {TRAFIK_UYARISI}"
         changes["kritik_mi"] = True
     if changes.get("kritik_mi", turn.kritik_mi):
@@ -140,12 +287,14 @@ def answer(
     started = time.monotonic()
     store.add_frame(session.id, frame)
     mock = settings.ai_mock
+    tools = TurnTools(konum)
     if mock:
         turn, model = MOCK, "mock"
     else:
         messages = _build_messages(session, frame, media_type, soru, konum)
-        turn, model = _ask_models(assist_system(profil or []), messages)
-    turn = _apply_rules(turn, soru)
+        system = assist_system(profil or [], durak_teklifi=konum is not None and not iett.unreachable())
+        turn, model = _ask_models(system, messages, tools)
+    turn = _apply_rules(turn, soru, otobus=bool(tools.results))
     store.add_turn(session.id, "user", soru)
     store.add_turn(session.id, "assistant", f"{turn.metin} {turn.devam_sorusu}")
     return AssistResponse(

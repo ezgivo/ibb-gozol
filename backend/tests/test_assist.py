@@ -8,9 +8,10 @@ import pytest
 from fastapi.testclient import TestClient
 
 import assist
+import iett
 import main
 from config import Settings
-from prompts import ASSIST_SYSTEM, PROFIL
+from prompts import ASSIST_SYSTEM, DURAK_TEKLIFI, PROFIL
 from schemas import ModelTurn
 from sessions import IDLE_SECONDS, store
 
@@ -35,9 +36,14 @@ class FakeClient:
     def parse(self, **kwargs):
         self.calls.append(kwargs)
         reply = self.replies.pop(0) if self.replies else turn()
+        if callable(reply):
+            reply = reply(kwargs)
         if isinstance(reply, Exception):
             raise reply
-        return SimpleNamespace(stop_reason="end_turn" if reply else "refusal", parsed_output=reply)
+        if isinstance(reply, SimpleNamespace):
+            return reply
+        content = [SimpleNamespace(type="text", text=reply.model_dump_json())] if reply else []
+        return SimpleNamespace(stop_reason="end_turn" if reply else "refusal", parsed_output=reply, content=content)
 
 
 @pytest.fixture(autouse=True)
@@ -220,6 +226,141 @@ def test_rate_limit(monkeypatch):
     for _ in range(main.RATE_LIMIT):
         assert start().status_code == 200
     assert start().status_code == 429
+
+
+def tool_use(name="iett_gelen_otobusler", id="toolu_1", **args):
+    block = SimpleNamespace(type="tool_use", id=id, name=name, input=args)
+    return SimpleNamespace(stop_reason="tool_use", parsed_output=None, content=[block])
+
+
+@pytest.fixture
+def fake_iett(monkeypatch):
+    """İETT'ye istek gitmez: tek durak, 500T 4 dakikada."""
+    iett.reset()
+    asked = []
+
+    def arrivals(durak, hat=None):
+        asked.append((durak, hat))
+        return {"durak": durak, "varislar": [{"hat": "500T", "dakika": 4, "yon": "TUZLA"}], "uyarilar": [],
+                "cumle": "500T 4 dakika sonra geliyor.", "eksik": False}  # fmt: skip
+
+    stop = {"kod": "1", "ad": "MECİDİYEKÖY", "yon": "TUZLA", "lat": 41.0, "lng": 29.0}
+    monkeypatch.setattr(iett, "arrivals", arrivals)
+    monkeypatch.setattr(iett, "stops", lambda: {"1": stop})
+    monkeypatch.setattr(iett, "nearby", lambda lat, lng: [{"kod": "1", "ad": stop["ad"], "yon": "TUZLA", "mesafe_m": 40}])
+    monkeypatch.setattr(iett, "load_index", lambda: {"1": ["500T"]})
+    yield asked
+    iett.reset()
+
+
+def tool_results(call) -> list[dict]:
+    return call["messages"][-1]["content"]
+
+
+def answer_from_tool(call):
+    return turn(metin=json.loads(tool_results(call)[0]["content"])["cumle"])
+
+
+def test_tool_result_reaches_second_call(monkeypatch, fake_iett):
+    fake = use(monkeypatch, tool_use(durak_adi="mecidiyeköy", hat="500T"), answer_from_tool)
+    body = start().json()
+    assert body["metin"] == "500T 4 dakika sonra geliyor."
+    assert fake_iett == [("1", "500T")]
+    assert len(fake.calls) == 2
+    assert [t["name"] for t in fake.calls[0]["tools"]] == ["iett_yakin_duraklar", "iett_gelen_otobusler"]
+    assistant, results = fake.calls[1]["messages"][-2:]
+    assert assistant["role"] == "assistant" and assistant["content"][0].id == "toolu_1"
+    assert results["content"][0]["tool_use_id"] == "toolu_1"
+
+
+def test_two_tool_calls_at_most_and_shared_with_sonnet(monkeypatch, fake_iett):
+    fake = use(
+        monkeypatch,
+        tool_use("iett_yakin_duraklar"),
+        tool_use(id="toolu_2", durak_kodu="1"),
+        turn(zor_mu=True),
+        tool_use(id="toolu_3", durak_kodu="1"),  # Sonnet aynısını ister: önbellekten.
+        tool_use(id="toolu_4", durak_kodu="2"),  # Üçüncü yeni çağrı: reddedilir.
+        turn(),
+    )
+    konum = json.dumps({"lat": 41.0, "lng": 29.0})
+    response = client.post("/assist/start", files={"image": ("a.jpg", JPEG, "image/jpeg")}, data={"konum": konum})
+    assert response.status_code == 200
+    assert "500T" in tool_results(fake.calls[1])[0]["content"]
+    assert fake.calls[2]["tool_choice"] == {"type": "none"}
+    assert "tool_choice" not in fake.calls[3]
+    assert fake_iett == [("1", None)]
+    assert tool_results(fake.calls[5])[0]["is_error"] is True
+    assert fake.calls[5]["tool_choice"] == {"type": "none"}
+
+
+@pytest.mark.parametrize(
+    ("metin", "uyari"),
+    [
+        ("Trafik yoğun, 500T aracı 4 dakika sonra geliyor.", False),
+        ("500T 4 dakika sonra geliyor. Soldan bir araç yaklaşıyor.", True),
+        ("500T 4 dakika sonra geliyor, durak için karşıya geç.", True),
+    ],
+)
+def test_bus_answer_and_traffic_warning(monkeypatch, fake_iett, metin, uyari):
+    use(monkeypatch, tool_use(durak_kodu="1"), turn(metin=metin))
+    session_id = store.create().id
+    body = ask(session_id, soru="500T aracı ne zaman gelir?").json()
+    assert (assist.TRAFIK_UYARISI in body["metin"]) is uyari
+    assert (body["oneri"] == "ibb_ara") is uyari
+
+
+def test_iett_unreachable_is_tool_error(monkeypatch, fake_iett):
+    def down(durak, hat=None):
+        raise iett.IettError(iett.ULASILAMADI)
+
+    monkeypatch.setattr(iett, "arrivals", down)
+    fake = use(monkeypatch, tool_use(durak_kodu="1"), turn())
+    assert start().status_code == 200
+    assert tool_results(fake.calls[1])[0] == {
+        "type": "tool_result", "tool_use_id": "toolu_1", "content": iett.ULASILAMADI, "is_error": True
+    }  # fmt: skip
+
+
+def test_stop_offer_only_with_location_and_reachable_iett(monkeypatch, fake_iett):
+    fake = use(monkeypatch)
+    image = {"image": ("a.jpg", JPEG, "image/jpeg")}
+    konum = {"konum": json.dumps({"lat": 41.0, "lng": 29.0})}
+    client.post("/assist/start", files=image)
+    client.post("/assist/start", files=image, data=konum)
+    monkeypatch.setattr(iett, "unreachable", lambda: True)
+    client.post("/assist/start", files=image, data=konum)
+    assert [DURAK_TEKLIFI in c["system"] for c in fake.calls] == [False, True, False]
+
+
+def test_wire_tool_loop(monkeypatch, fake_iett):
+    """Gerçek SDK: araç şeması, düşünme bloğu ve tool_result isteğe doğru yazılır."""
+    bodies = []
+    replies = [
+        ([{"type": "thinking", "thinking": "", "signature": "s"},
+          {"type": "text", "text": "Otobüslere bakıyorum."},
+          {"type": "tool_use", "id": "toolu_1", "name": "iett_gelen_otobusler", "input": {"durak_kodu": "1"}}],
+         "tool_use"),
+        ([{"type": "text", "text": turn(metin="500T 4 dakika sonra.").model_dump_json()}], "end_turn"),
+    ]  # fmt: skip
+
+    def handler(request):
+        bodies.append(json.loads(request.content))
+        content, stop_reason = replies.pop(0)
+        return httpx2.Response(200, json={
+            "id": "msg_1", "type": "message", "role": "assistant", "model": "claude-haiku-5-5", "content": content,
+            "stop_reason": stop_reason, "stop_sequence": None, "usage": {"input_tokens": 1, "output_tokens": 1},
+        })  # fmt: skip
+
+    http_client = httpx2.Client(transport=httpx2.MockTransport(handler))
+    sdk = anthropic.Anthropic(api_key="x", base_url="https://api.test", http_client=http_client)
+    monkeypatch.setattr(assist, "get_client", lambda: sdk)
+    assert start().json()["metin"] == "500T 4 dakika sonra."
+    assistant, results = bodies[1]["messages"][-2:]
+    assert [b["type"] for b in assistant["content"]] == ["thinking", "text", "tool_use"]
+    assert "parsed_output" not in assistant["content"][1]
+    assert results["content"][0]["type"] == "tool_result"
+    assert bodies[1]["output_config"]["format"]["type"] == "json_schema"
 
 
 def test_wire_request(monkeypatch):

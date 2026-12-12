@@ -108,6 +108,9 @@ class Cache:
         item = self._items.get(key)
         return item is not None and item[0] > time.monotonic()
 
+    def failed(self, key: str) -> bool:
+        return self.fresh(key) and isinstance(self._items[key][1], IettError)
+
     def get(self, key: str, ttl: float, load: Callable[[], object]):
         with self._locks.setdefault(key, threading.Lock()):
             if not self.fresh(key):
@@ -330,11 +333,25 @@ def arrivals_sentence(varislar: list[dict], uyarilar: list[str]) -> str:
     return " ".join([first, *uyarilar])
 
 
-def arrivals(durak: str) -> dict | None:
-    """Durağa gelen otobüsler ve o hatların duyuruları. Durak bilinmiyorsa None."""
+def hat_kodu(hat: str) -> str:
+    return hat.strip().replace("i", "İ").upper()
+
+
+def unreachable() -> bool:
+    """Son durak listesi çağrısı başarısız oldu; yeni istek yapmaz."""
+    return cache.failed("duraklar")
+
+
+def arrivals(durak: str, hat: str | None = None) -> dict | None:
+    """Durağa gelen otobüsler ve o hatların duyuruları. Durak bilinmiyorsa None. hat: yalnızca o hat."""
     hatlar = load_index().get(durak)
     if hatlar is None:
         return {"durak": durak, **_empty()} if durak in stops() else None
+    if hat:
+        hat = hat_kodu(hat)
+        if hat not in hatlar:
+            return {"durak": durak, **_empty(), "cumle": f"{hat} hattı bu duraktan geçmiyor."}
+        hatlar = [hat]
 
     cached = [h for h in hatlar if cache.fresh(f"filo:{h}")]
     # En uzun süredir sorulmayan hatlar önce: sonraki istekler kalanlara sıra verir.
@@ -379,7 +396,7 @@ def _empty() -> dict:
 
 
 def alerts(hat: str) -> dict:
-    hat = hat.strip().replace("i", "İ").upper()
+    hat = hat_kodu(hat)
     items = announcements()
     return {
         "hat": hat,

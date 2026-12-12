@@ -56,6 +56,13 @@ def arrivals(durak=DURAK):
     return client.get("/iett/arrivals", params={"durak": durak})
 
 
+def test_arrivals_for_one_line(calls):
+    body = iett.arrivals(DURAK, "500t")
+    assert {a["hat"] for a in body["varislar"]} == {"500T"}
+    assert not any(c.endswith("132M") and c.startswith("GetHatOto") for c in calls)
+    assert iett.arrivals(DURAK, "29C")["cumle"] == "29C hattı bu duraktan geçmiyor."
+
+
 def test_ping(calls):
     body = client.get("/iett/ping").json()
     assert body["ok"] is True and body["ms"] >= 0
