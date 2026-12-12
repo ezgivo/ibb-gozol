@@ -26,7 +26,7 @@ window.STATUS = {
     { id: "46", title: "AI sohbetinde canlı İETT", phase: "Faz 2", model: "sonnet", effort: "medium", after: ["43"], executor: "Claude Code", summary: "'500T ne zaman gelir?' sorusunu canlı veriyle yanıtlar (tool use).", status: "done", handoff: "/assist has a server-side İETT tool loop (assist.TOOLS, max 2 calls per message); coordinates stay server-side; schema via output_config, final text parsed in assist.py.\nM2/48: try \"Bu duraktan 500T ne zaman gelir?\" with the real model; a busy stop without a line number may hit the app 25 s timeout (unmeasured)." },
     { id: "47", title: "Sesli gezi rotaları + engelsiz rota", phase: "Faz 2", model: "sonnet", effort: "high", after: ["44", "42"], executor: "Claude Code + Ezgi (metinleri gözden geçirir)", summary: "Sultanahmet ve Kadıköy gezi rotaları; Kadıköy İskele → Moda engelsiz rota.", status: "done", handoff: "GET /routes (backend/data/routes.json) + /rotalar, /rota/[id]; walking distance lines use the iOS voice. Ezgi reviews texts, entrance points, slope to Moda İskelesi.\nM2: prebuild (expo-keep-awake), GPS/heading, 25 m arrival, VoiceOver (focus on DURDUR may cut the first announcement)." },
     { id: "48", title: "Faz 2 demo hazırlığı", phase: "Faz 2", model: "sonnet", effort: "medium", after: ["40", "41", "42", "44", "45", "46", "47"], executor: "Claude Code", summary: "Erişilebilirlik denetimi, demo senaryosu, faz2 PR'ı hazır.", status: "done", handoff: "Demo script docs/DEMO.md, A11Y B20-B30; desk/rota fixes; CI Python 3.12 crash fixed (complaints.py). Desk sample chips removed per PROJECT.md Faz 2.\nMerge faz2 -> main only when Ezgi says; then ELEVENLABS_API_KEY on Render + check /iett/ping.\nM2: prebuild, run DEMO.md twice (VoiceOver on/off), bus line serving the venue, check B27." },
-    { id: "M2", title: "Faz 2 iPhone'da (Ezgi)", phase: "Faz 2", model: "-", effort: "-", after: ["48", "M1"], human: true, executor: "Ezgi, Mac + Xcode (Claude Code komutları çalıştırabilir)", summary: "Demo senaryosu iki kez: VoiceOver açık ve kapalı.", status: "todo", handoff: "" },
+    { id: "M2", title: "Faz 2 iPhone'da (Ezgi)", phase: "Faz 2", model: "-", effort: "-", after: ["48", "M1"], human: true, executor: "Ezgi, Mac + Xcode (Claude Code komutları çalıştırabilir)", summary: "Demo senaryosu iki kez: VoiceOver açık ve kapalı.", status: "todo", handoff: "Partial (Ezgi, 12 Dec): VoiceOver OFF run done; some announcements still used the old robotic iOS voice instead of ElevenLabs; İETT could not be reached.\nVoiceOver ON run not done yet. Not complete: re-check the 3 İETT flows and the robotic-voice announcements on the next iPhone build (M31, M3)." },
     // Faz 3 (Ezgi, 12 Dec): items 1-6 in this order, İETT first. Device checks are separate M- steps.
     { id: "M30", title: "İETT iPhone ağlarından erişiliyor mu? (Ezgi)", phase: "Faz 3", model: "-", effort: "-", after: ["48"], human: true, executor: "Ezgi, iPhone + Mac (Claude Code komutları çalıştırır)", summary: "Wi-Fi ve mobil veride İETT erişimi; Otobüsüm Nerede? sayfası telefonda. Geliştirmeyi bekletmez.", status: "todo", handoff: "" },
     { id: "50", title: "Cihazda İETT istemcisi (resmi tahmin araştırması + SOAP)", phase: "Faz 3", model: "sonnet", effort: "high", after: ["48"], executor: "Claude Code (ağ çağrıları Ezgi'nin Mac'inde)", summary: "Belgelenmiş resmi varış API'si var mı bakılır; yoksa doğrulanmış SOAP yöntemleri ve tahmin mantığı telefona taşınır. Cihazda durak indeksi, 60 sn önbellek, istek birleştirme, iptal/güzergâh duyuruları.", status: "todo", handoff: "" },
@@ -53,6 +53,7 @@ window.STATUS = {
   ],
   open: [
     "Faz 4 beklemede: Faz 3 (M3) bitene kadar /next başlatmaz.",
+    "M2 (VoiceOver kapalı): bazı anonslar eski robotik iOS sesiyle okundu (hangi anonslar not edilmeli); İETT'ye ulaşılamadı. VoiceOver açık deneme yapılmadı.",
     "G3 kısmi: görüşmede mikrofon/konum ve şikayette mikrofon reddinde Ayarlar düğmesi yok; kamera reddinde ana ekran düğmeleri görünür kalıyor.",
     "Hackathon kuralı: uygulama kodu etkinlikte bu promptlarla yazılır; prova reposundan kod kopyalanmaz.",
     "Mac: Expo SDK 58 için Xcode 26.4+ ve macOS Tahoe 26.2+ gerekli. Yedek: Batuhan'ın Mac'i.",
@@ -69,7 +70,8 @@ window.STATUS = {
     { name: "İBB Ara anons", value: "doğrulanmadı" },
     { name: "İBB Ara titreşim", value: "doğrulanmadı" },
     { name: "VoiceOver açık demo", value: "doğrulanmadı" },
-    { name: "VoiceOver kapalı demo", value: "doğrulanmadı" }
+    { name: "VoiceOver kapalı demo", value: "doğrulanmadı" },
+    { name: "Eski robotik ses (ElevenLabs yerine iOS sesi)", value: "M2: bazı anonslarda duyuldu; yeniden doğrulanacak" }
   ],
   reports: []
 };
