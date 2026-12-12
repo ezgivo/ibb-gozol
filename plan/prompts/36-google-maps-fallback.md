@@ -1,5 +1,6 @@
-# 36 · Faz 3: Google Maps transit fallback
-Model: sonnet · Effort: medium · After: 43 · Executor: Claude Code · Mode: plan-first
+# 36 · Faz 4: Google Maps transit fallback
+> Faz 4 is ON HOLD: /next does not start it until Faz 3 (steps 50–57, 22, M30, M31, M3) is done.
+Model: sonnet · Effort: medium · After: 43, M3 · Executor: Claude Code · Mode: plan-first
 
 <context>If İETT live data is down, Google's Routes API gives scheduled (not live) transit times. It needs a billed Google Cloud key. Read: plan/PROJECT.md G36.</context>
 <task>Propose the fallback (when it triggers, what is said: "tarifeye göre"), wait for Ezgi's OK and a key, then build it behind the same /iett endpoints.</task>

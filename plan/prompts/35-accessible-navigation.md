@@ -1,5 +1,6 @@
-# 35 · Faz 3: real accessible walking navigation
-Model: opus · Effort: high · After: 47 · Executor: Claude Code · Mode: plan-first
+# 35 · Faz 4: real accessible walking navigation
+> Faz 4 is ON HOLD: /next does not start it until Faz 3 (steps 50–57, 22, M30, M31, M3) is done.
+Model: opus · Effort: high · After: 47, M3 · Executor: Claude Code · Mode: plan-first
 
 <context>Step 47 ships one hand-checked route. Real navigation means routing on OpenStreetMap with accessibility weights. Read: plan/PROJECT.md G35.</context>
 <task>Propose (routing engine such as OSRM/GraphHopper/Valhalla with a pedestrian accessibility profile, hosting cost, Istanbul data quality), wait for Ezgi's OK, then build turn-by-turn spoken guidance.</task>

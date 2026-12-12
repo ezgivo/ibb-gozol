@@ -1,7 +1,7 @@
 # 47 · Spoken tourist routes and an accessible route
 Model: sonnet · Effort: high · After: 44, 42 · Executor: Claude Code (+ Ezgi reviews the texts)
 
-<context>Keşfet entries "Sesli gezi rotaları" and "Engelsiz rotalar". Content is written by Claude and reviewed by Ezgi; real turn-by-turn accessible navigation is Faz 3 (step 35). Read: plan/PROJECT.md G33, G34; handoffs of 42, 44.</context>
+<context>Keşfet entries "Sesli gezi rotaları" and "Engelsiz rotalar". Content is written by Claude and reviewed by Ezgi; real turn-by-turn accessible navigation is Faz 4 (step 35). Read: plan/PROJECT.md G33, G34; handoffs of 42, 44.</context>
 <task>Write the route content as data, and build a route screen that guides stop to stop and reads each stop's introduction.</task>
 <inputs>
 - backend/data/routes.json (served by `GET /routes`): two tourist routes — Sultanahmet (Sultanahmet Meydanı → Ayasofya → Yerebatan Sarnıcı → Sultanahmet Camii) and Kadıköy (İskele → Kadıköy Çarşı → Moda Sahili) — each stop {ad, lat, lng, tanitim (2–3 short Turkish sentences, facts only from well-established sources; no opening hours or prices)}; one accessible route Kadıköy İskele → Moda Sahili with steps {tarif, mesafe_m, notlar: rampa / hissedilebilir yüzey / merdiven yok / yaya geçidi sesli}. For the accessible route, query OpenStreetMap once (Overpass, from the Mac: footways with `tactile_paving`, `kerb`, `wheelchair`, `incline` in that area), summarise what exists, fill gaps by hand and mark hand-made steps in a `kaynak` field.
