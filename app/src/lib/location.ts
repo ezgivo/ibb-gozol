@@ -2,7 +2,7 @@ import * as Location from 'expo-location';
 
 import type { Konum } from './api';
 import { fullPlaceLabel, placeLabel } from './complaint-text';
-import { createLocationCache } from './location-cache';
+import { createLocationCache, LOCATION_CACHE } from './location-cache';
 
 type Address = Parameters<typeof placeLabel>[0];
 
@@ -62,10 +62,43 @@ export async function readLocation({
   }
 }
 
+// A cold GPS fix can take longer than a button press may wait.
+const BACKGROUND_FIX_MS = 15_000;
+
 /** The chat's location: read in the background, kept in memory. Never shows a permission prompt. */
 export const recentLocation = createLocationCache(
-  async () => (await readLocation({ ask: false, label: fullPlaceLabel })).konum,
+  async () => (await readLocation({ ask: false, fixMs: BACKGROUND_FIX_MS, label: fullPlaceLabel })).konum,
 );
+
+/** At app start, only with permission already given: the last known position, then a fresh one. */
+export async function primeLocation(): Promise<void> {
+  try {
+    if (!(await Location.getForegroundPermissionsAsync()).granted) return;
+    const fresh = recentLocation.refresh();
+    const known = await Location.getLastKnownPositionAsync({ maxAge: LOCATION_CACHE.summaryMaxAgeMs });
+    if (known) {
+      const { latitude, longitude, accuracy } = known.coords;
+      const places = await within(Location.reverseGeocodeAsync({ latitude, longitude }), GEOCODE_TIMEOUT_MS);
+      recentLocation.seed(
+        { lat: latitude, lng: longitude, dogruluk_m: accuracy, adres: fullPlaceLabel(places?.[0]) },
+        known.timestamp,
+      );
+    }
+    await fresh;
+  } catch {
+    // Read again when a screen needs it.
+  }
+}
+
+/** The position for a route summary; asks for permission if it was never asked. */
+export async function locationForSummary(): Promise<Konum | null> {
+  try {
+    if (!(await Location.requestForegroundPermissionsAsync()).granted) return null;
+  } catch {
+    return null;
+  }
+  return recentLocation.current();
+}
 
 /** A quick position for sorting and Maps links. null when denied or not found in time; never throws. */
 export async function readPosition(): Promise<{ lat: number; lng: number } | null> {

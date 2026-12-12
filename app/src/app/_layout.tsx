@@ -12,6 +12,7 @@ import { useEffect, useState } from 'react';
 import { AccessibilityInfo, Image, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { announce, useReduceMotion } from '../lib/a11y';
+import { primeLocation } from '../lib/location';
 import { colors, fonts } from '../theme';
 
 // WebRTC globals must exist before any LiveKit code runs.
@@ -50,6 +51,10 @@ export default function RootLayout() {
   const [intro, setIntro] = useState<boolean | null>(null);
   // A font that fails to load must not leave the app stuck on the splash screen.
   const ready = (loaded || error !== null) && intro !== null;
+
+  useEffect(() => {
+    primeLocation();
+  }, []);
 
   useEffect(() => {
     AccessibilityInfo.isReduceMotionEnabled().then((reduce) => setIntro(!reduce));

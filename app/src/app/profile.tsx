@@ -42,7 +42,7 @@ export default function Profile() {
 
   return (
     <View
-      style={[styles.screen, { paddingTop: insets.top + 16 }]}
+      style={[styles.screen, { paddingTop: insets.top + 16, paddingBottom: Math.max(insets.bottom, INSET) }]}
       onAccessibilityEscape={onboarding ? () => router.replace('/onboarding') : goBack}
     >
       <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>

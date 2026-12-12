@@ -482,7 +482,7 @@ export default function Assist() {
         )}
       </ScrollView>
 
-      <View style={styles.buttons}>
+      <View style={[styles.buttons, { paddingBottom: Math.max(insets.bottom, INSET) }]}>
         {voiceDenied ? (
           <BigButton
             title="AYARLARI AÇ"

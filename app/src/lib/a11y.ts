@@ -62,7 +62,15 @@ async function playSource(source: AudioSource, limitMs: number, signal: AbortSig
   const active = (player ??= createAudioPlayer(null, { keepAudioSessionActive: true }));
   await untilDone(signal, limitMs, (done) => {
     let started = false;
+    let asked = false;
+    // Playing before the file is loaded can swallow its beginning.
+    const playWhenLoaded = () => {
+      if (asked || !active.isLoaded) return;
+      asked = true;
+      active.play();
+    };
     const subscription = active.addListener('playbackStatusUpdate', (status) => {
+      if (status.isLoaded) playWhenLoaded();
       if (status.playing && !started) {
         started = true;
         onStart?.();
@@ -71,7 +79,7 @@ async function playSource(source: AudioSource, limitMs: number, signal: AbortSig
       else if (status.didJustFinish) done();
     });
     active.replace(source);
-    active.play();
+    playWhenLoaded();
     // Nothing was heard: let the iOS voice say it instead.
     const stuck = setTimeout(() => {
       if (!active.playing && active.currentTime === 0) done(new Error('Ses çalınamadı.'));

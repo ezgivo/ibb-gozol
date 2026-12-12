@@ -64,7 +64,7 @@ export default function Rotalar() {
         backHint="Keşfet ekranına döner."
         onBack={goBack}
       />
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: Math.max(insets.bottom, INSET) }]}>
         {message ? (
           <Text maxFontSizeMultiplier={1.8} style={styles.message}>
             {message}
@@ -103,7 +103,7 @@ export default function Rotalar() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background, paddingHorizontal: INSET, gap: INSET },
-  content: { gap: INSET, paddingBottom: INSET },
+  content: { gap: INSET },
   message: {
     color: colors.textMuted,
     backgroundColor: colors.surface,

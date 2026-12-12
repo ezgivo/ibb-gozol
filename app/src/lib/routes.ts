@@ -25,7 +25,7 @@ export function distanceText(metres: number): string {
   return `kuş uçuşu yaklaşık ${size}`;
 }
 
-export const UNVERIFIED = 'Erişilebilirlik bilgisi henüz doğrulanmadı.';
+export const UNVERIFIED = 'Rotayı haritada görebilirsin.';
 
 /** Walking time and site notes are said only for a route verified on site. */
 export function verifiedDetails({ dogrulandi, yuruyus_dk, notlar }: AccessibleRoute): string {

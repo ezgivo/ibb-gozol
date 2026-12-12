@@ -6,6 +6,8 @@ export const LOCATION_CACHE = {
   maxAgeMs: 120_000,
   /** Worse than this is not good enough to say where the user is. */
   maxAccuracyM: 100,
+  /** A route summary still uses a reading this old. */
+  summaryMaxAgeMs: 600_000,
   /** A position question waits at most this long for a new reading. */
   waitMs: 3000,
 };
@@ -14,7 +16,13 @@ export function createLocationCache(read: () => Promise<Konum | null>, waitMs = 
   let last: { konum: Konum; at: number } | null = null;
   let pending: Promise<Konum | null> | undefined;
 
-  const recent = (): Konum | null => (last && Date.now() - last.at <= LOCATION_CACHE.maxAgeMs ? last.konum : null);
+  const recent = (maxAgeMs = LOCATION_CACHE.maxAgeMs): Konum | null =>
+    last && Date.now() - last.at <= maxAgeMs ? last.konum : null;
+
+  /** A reading taken earlier (the phone's last known one); never replaces a newer one. */
+  const seed = (konum: Konum, at: number): void => {
+    if (!last || at > last.at) last = { konum, at };
+  };
 
   /** Reads in the background; calls during a running read share it. */
   const refresh = (): Promise<Konum | null> =>
@@ -50,5 +58,9 @@ export function createLocationCache(read: () => Promise<Konum | null>, waitMs = 
     return konum ?? recent();
   }
 
-  return { refresh, locate };
+  /** For a spoken summary: a recent reading at once, otherwise it waits until the running one ends. */
+  const current = async (): Promise<Konum | null> =>
+    recent(LOCATION_CACHE.summaryMaxAgeMs) ?? (await refresh());
+
+  return { refresh, locate, seed, current };
 }
