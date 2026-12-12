@@ -1,6 +1,6 @@
 # GözOl İstanbul
 
-Görme engelli ve az gören kullanıcılar için sesli, kamera tabanlı yardım: kamerayı bir şeye tut, sesle sor, yapay zekâ Türkçe ve sesli anlatsın. Emin değilse tek tuşla bir gönüllüye görüntülü bağlan. İnternet yoksa telefon metni kendisi okur.
+Görme engelli ve az gören kullanıcılar için sesli, kamera tabanlı yardım. Ana ekranda iki büyük buton var: **YARDIM İSTE** yapay zekâyla Türkçe sesli sohbet açar (gördüğünü anlatır, soruları yanıtlar, gerekirse İBB'ye şikayet oluşturur); **İBB ARA** İBB destek masasına görüntülü bağlar, görevli arayanın konumunu haritada görür.
 
 Tech Istanbul Yapay Zekâ Hackathonu, 12–13 Aralık 2026. Takım: Ezgi Alçiçek (kaptan), Batuhan Özdöl.
 
@@ -8,25 +8,24 @@ Tech Istanbul Yapay Zekâ Hackathonu, 12–13 Aralık 2026. Takım: Ezgi Alçiç
 
 | Klasör | Ne | Durum |
 |---|---|---|
-| `plan/` | Spec (`PROJECT.md`), adım promptları (`prompts/`), durum (`status.js`, `STATUS.html`) | Hazır |
-| `docs/` | Kurulum (`SETUP-EZGI.md`, `MAC-IOS.md`), demo (`DEMO.md`), değerlendirme, ana plan | Hazır |
+| `plan/` | Spec (`PROJECT.md`), adım promptları (`prompts/`), durum (`status.js`, `plan.html`) | Hazır |
+| `docs/` | Kurulum (`SETUP-EZGI.md`, `MAC-IOS.md`), demo (`DEMO.md`), değerlendirme, ilk plan | Hazır (adım 10'da güncellenir) |
 | `app/` | Expo (React Native) iOS uygulaması | Etkinlikte yazılacak |
-| `backend/` | FastAPI: `/describe`, `/calls`, `/volunteer/*` | Etkinlikte yazılacak |
-| `volunteer-web/` | Gönüllü paneli (React + Vite) | Etkinlikte yazılacak |
+| `backend/` | FastAPI: `/assist`, `/complaints`, `/calls`, `/desk/*` | Etkinlikte yazılacak |
+| `desk-web/` | İBB destek masası ekranı (React + Vite) | Etkinlikte yazılacak |
 
 ## Nasıl ilerliyoruz
-- `CLAUDE.md`: ajan kuralları. `plan/PROJECT.md`: spec (G/K maddeleri).
-- Claude Code'da `/next` sıradaki adımı yapar, `step-checker` ajanı doğrular. Adımlar: 00 iskelet → 01–02 backend → 03 uygulama → 04 çağrı + panel → 05 görüşme → 06 çevrim dışı → 07 İETT → 08 demo → 99 son kontrol → M1 iPhone testi → 09 sesli sohbet (Faz 2).
-- Durumu görmek için `plan/STATUS.html` dosyasını tarayıcıda aç.
+- Plan: `plan/plan.html` dosyasını tarayıcıda aç (adımlar, kim yapar, sıradaki adım).
+- Claude Code'da `/next` yaz: adımları sırayla kendisi yapar, her adımı `step-checker` doğrular; sadece senin girdin gereken yerde durur (01 Render anahtarları, M1 iPhone testi).
+- Ekran maketi: https://claude.ai/artifact/8Ey8Qab49UDWjgg51eqpqc
+
+## Mimari
+```
+iPhone (Expo) --foto+soru--> FastAPI /assist (oturum bellekte) --> Claude haiku-5-5 (zor ise sonnet-5-5)
+     | ŞİKAYET OLUŞTUR --> /complaints (Sonnet özet + kareler + konum) --> masa: düzenle / onayla / reddet
+     | İBB ARA --> /calls (LiveKit token + konum) <--> desk-web: görüntü + Leaflet harita
+```
 
 ## Gerekenler
 - Mac: **macOS Tahoe 26.2+ ve Xcode 26.4+** (Expo SDK 58). iPhone'da **development build**; Expo Go çalışmaz.
 - Hesaplar: Anthropic API, LiveKit Cloud, Render, Apple ID (ücretsiz Personal Team). Ayrıntı: [docs/SETUP-EZGI.md](docs/SETUP-EZGI.md).
-
-## Mimari (hedef)
-```
-iPhone (Expo)  --foto+soru-->  FastAPI /describe --> Claude (haiku-5-5 | sonnet-5-5) --> {metin, guven, kritik_mi}
-     |  "İnsana bağlan"            |  /calls  --> LiveKit token (oda gozol-<id>)
-     +---- LiveKit (arka kamera) <-+--> Gönüllü paneli (web) /volunteer/calls + PIN
-İnternet yok: cihaz üstü OCR (Apple Vision) + sesli okuma
-```

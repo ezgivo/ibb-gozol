@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><meta http-equiv="refresh" content="30">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GözOl planı</title>
+<style>
+:root{--bg:#f5f4f0;--ink:#1d1d1b;--mute:#66645e;--todo:#d6d3cb;--doing:#f0a92e;--blocked:#d9534a;--done:#3d9a63;--human:#0A3FD6}
+*{box-sizing:border-box}body{margin:0;font:15px/1.45 system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+header{padding:28px 32px 4px}h1{margin:0;font-size:28px}#goal{color:var(--mute);margin:4px 0 14px;max-width:820px}
+.bar{height:10px;max-width:640px;background:var(--todo);border-radius:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--done)}
+#meta{font-size:13px;color:var(--mute);margin-top:8px}.key b{display:inline-block;width:10px;height:10px;border-radius:2px;margin:0 4px 0 12px;vertical-align:-1px}
+#next{margin-top:12px;background:#fff;border-radius:8px;padding:10px 14px;max-width:820px;box-shadow:0 1px 2px #0002}
+main{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:24px;padding:20px 32px 40px}
+#lanes{display:flex;gap:16px;overflow-x:auto;align-items:flex-start}.lane{flex:1;min-width:220px}
+.lane h2{margin:0 0 8px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.step{display:block;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer;background:#fff;border:0;border-left:6px solid var(--todo);border-radius:8px;padding:10px 12px;margin-bottom:10px;box-shadow:0 1px 2px #0002}
+.step:focus-visible{outline:3px solid var(--human)}
+.step.doing{border-color:var(--doing);outline:2px solid var(--doing)}.step.blocked{border-color:var(--blocked)}.step.done{border-color:var(--done);opacity:.75}
+.step.human{background:#eef2ff}.step.sel{box-shadow:0 0 0 3px var(--human)}
+.step strong{display:block}.step small{color:var(--mute)}.step p{margin:6px 0 0;font-size:13px}
+aside section{background:#fff;border-radius:8px;padding:12px 14px;margin-bottom:14px}aside h3{margin:0 0 6px;font-size:14px}aside ul{margin:0;padding-left:18px}
+dl{margin:0}dt{font-size:12px;color:var(--mute);margin-top:8px}dd{margin:0}
+@media(max-width:820px){main{grid-template-columns:1fr}}
+</style></head><body>
+<header><h1 id="name"></h1><div id="goal"></div><div class="bar"><i id="fill"></i></div><div id="meta"></div><div id="next"></div></header>
+<main><div id="lanes"></div><aside id="side"></aside></main>
+<script src="status.js"></script>
+<script>
+const S = window.STATUS || {steps: []}, steps = S.steps || [], $ = id => document.getElementById(id);
+const esc = v => String(v ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const label = {todo:'yapılacak', doing:'sürüyor', blocked:'takıldı', done:'bitti'};
+const byId = Object.fromEntries(steps.map(s => [s.id, s]));
+const done = steps.filter(s => s.status === 'done').length, pct = steps.length ? Math.round(done * 100 / steps.length) : 0;
+const ready = s => s.status === 'todo' && !s.repeat && (s.after || []).every(a => byId[a] && byId[a].status === 'done');
+const nxt = steps.find(s => s.status === 'doing') || steps.find(ready);
+document.title = (S.project || 'Plan') + ' · %' + pct;
+$('name').textContent = S.project || 'Plan'; $('goal').textContent = S.goal || ''; $('fill').style.width = pct + '%';
+$('meta').innerHTML = `%${pct} · ${done}/${steps.length} adım · güncelleme ${esc(S.updated)}<span class="key">` +
+  Object.keys(label).map(k => `<b style="background:var(--${k})"></b>${label[k]}`).join('') + '<b style="background:var(--human)"></b>senin adımın</span>';
+$('next').innerHTML = nxt ? `<b>Sıradaki:</b> ${esc(nxt.id)} · ${esc(nxt.title)} — ${nxt.human ? '<b>senin/Claude sohbeti adımı</b>: ' + esc(nxt.executor) : 'Claude Code\'da <code>/next</code> yaz, kendisi ilerler.'}` : 'Çalıştırılabilir adım yok.';
+const lanes = {}; steps.forEach(s => (lanes[s.phase || 'Adımlar'] ||= []).push(s));
+$('lanes').innerHTML = Object.entries(lanes).map(([phase, list]) => `<div class="lane"><h2>${esc(phase)}</h2>` +
+  list.map(s => `<button class="step ${esc(s.status)}${s.human ? ' human' : ''}" data-id="${esc(s.id)}"><strong>${esc(s.id)} · ${esc(s.title)}</strong>` +
+    `<small>${label[s.status] || esc(s.status)} · ${esc(s.model)}${s.after && s.after.length ? ' · önce ' + esc(s.after.join(', ')) : ''}</small>` +
+    (s.status !== 'todo' && s.handoff ? `<p>${esc(s.handoff)}</p>` : '') + '</button>').join('') + '</div>').join('');
+const box = (title, items, row) => items && items.length ? `<section><h3>${title}</h3><ul>${items.map(row).join('')}</ul></section>` : '';
+function side(id) {
+  const s = byId[id];
+  document.querySelectorAll('.step').forEach(b => b.classList.toggle('sel', b.dataset.id === id));
+  const detail = s ? `<section><h3>${esc(s.id)} · ${esc(s.title)}</h3><dl>
+    <dt>Ne yapılacak</dt><dd>${esc(s.summary)}</dd>
+    <dt>Kim yapar</dt><dd>${esc(s.executor)}</dd>
+    <dt>Model / efor</dt><dd>${esc(s.model)} / ${esc(s.effort)}</dd>
+    <dt>Önce bitmeli</dt><dd>${esc((s.after || []).join(', ') || '—')}</dd>
+    <dt>Prompt</dt><dd><a href="prompts/" title="plan/prompts klasörü">plan/prompts/${esc(s.id)}-….md</a></dd>
+    ${s.handoff ? `<dt>Devir notu</dt><dd>${esc(s.handoff)}</dd>` : ''}</dl></section>` : '';
+  $('side').innerHTML = detail +
+    (S.mockup ? `<section><h3>Ekran maketi</h3><a href="${esc(S.mockup)}" target="_blank" rel="noopener">Maketi aç</a></section>` : '') +
+    box('Açık sorular', S.open, q => `<li>${esc(q)}</li>`) +
+    box('Metrikler', S.metrics, m => `<li>${esc(m.name)}: <b>${esc(m.value)}</b>${m.target ? ' / hedef ' + esc(m.target) : ''}</li>`) +
+    box('Raporlar', S.reports, r => `<li><a href="${esc(r.path)}">${esc(r.title)}</a></li>`);
+}
+document.querySelectorAll('.step').forEach(b => b.addEventListener('click', () => side(b.dataset.id)));
+side(nxt ? nxt.id : (steps[0] || {}).id);
+</script></body></html>

@@ -1,0 +1,20 @@
+# 06 · App: design system, permissions onboarding and home screen
+Model: sonnet · Effort: high · After: 00 · Executor: Claude Code
+
+<context>The first thing a blind user touches; accessibility rules are set here for every later screen. Follow the approved mockup artboards "0 · İlk açılış izinleri" and "1 · Ana ekran" (https://claude.ai/artifact/8Ey8Qab49UDWjgg51eqpqc). Read: plan/PROJECT.md G1, G2, G3, K7, K8, K9, V2; handoff of 00; app/AGENTS.md. Check the versioned Expo SDK 58 docs before using an API.</context>
+<task>Create the shared UI/a11y layer, the first-run permissions screen and the home screen with the camera behind two huge buttons.</task>
+<inputs>
+- Install: `EXPO_OFFLINE=1 npx expo install expo-camera expo-speech expo-haptics expo-location expo-image-manipulator expo-file-system expo-speech-recognition @react-native-async-storage/async-storage`.
+- app.json plugins with Turkish texts: expo-camera (cameraPermission, microphonePermission — never `false`), expo-speech-recognition (microphonePermission, speechRecognitionPermission), expo-location (locationWhenInUsePermission only; no background).
+- src/theme.ts: colors (G1), font family names, `SCREEN_RADIUS = 62`, `INSET = 12`, `BUTTON_RADIUS = SCREEN_RADIUS - INSET`; load Atkinson Hyperlegible Next (400/600/800) in _layout.tsx with useFonts, keep splash until loaded.
+- src/components/BigButton.tsx: Pressable with accessibilityRole "button", required label + hint props, min 64 pt, variants yellow/blue/white/red, optional icon (react-native-svg only if already present; otherwise simple Text glyph-free), haptic on press, `allowFontScaling` with `maxFontSizeMultiplier` so text stays inside; corner radii prop so stacked buttons keep the outer corners concentric with the screen.
+- src/lib/a11y.ts: `isScreenReaderOn()` + listener, `announce(text)` (AccessibilityInfo.announceForAccessibilityWithOptions queue), `say(text)` (VoiceOver on → announce, else expo-speech tr-TR; returns a promise when speech ends), `focusFirst(ref)` (AccessibilityInfo.setAccessibilityFocus after mount).
+- src/lib/permissions.ts: request camera, mic, speech recognition, location in order; status summary; `openSettings()`.
+- src/app/onboarding.tsx: Turkish intro + 4 permission rows + DEVAM; stores "onboarded" in AsyncStorage; index redirects there on first run. Denied permission → spoken explanation + "Ayarları aç" button.
+- src/app/index.tsx: full-screen back CameraView (accessibilityElementsHidden / importantForAccessibility no-hide-descendants), unmounted when the screen is not focused (useFocusEffect) so LiveKit can use the camera later; two BigButtons filling ~80 % of the height at the bottom: YARDIM İSTE (yellow, label "Yardım iste", hint "Kameranın gördüğünü anlatır ve sorularını yanıtlar.") → router.push('/assist'); İBB ARA (blue, label "İBB ara", hint "İBB destek masasına görüntülü bağlanır.") → router.push('/call'). Leave /assist, /complaint and /call as minimal stub routes with a "Geri" button. Route params are always named `session_id`.
+- Every screen except home: `onAccessibilityEscape` on the root view goes back (helper `useEscapeBack()` in a11y.ts), used by all later screens.
+- Denied permissions hide what cannot work: camera denied → YARDIM İSTE says why and offers "Ayarları aç"; mic/speech denied → assist works with buttons only (07 reads `permissions.ts` status).
+</inputs>
+<limits>Out of scope: the assist screen logic (07), complaints (08), the call (09). No custom double-tap handling: VoiceOver provides it (G2).</limits>
+<output>app/src/app/{_layout,index,onboarding,assist,call}.tsx, app/src/theme.ts, app/src/components/BigButton.tsx, app/src/lib/{a11y,permissions}.ts, app/tests/*.test.ts (a11y helpers that are pure), app.json, package.json.</output>
+<check>`scripts/check.sh app` passes. `EXPO_OFFLINE=1 npx expo prebuild --platform ios --no-install` then grep ios/*/Info.plist for NSCameraUsageDescription, NSMicrophoneUsageDescription, NSSpeechRecognitionUsageDescription, NSLocationWhenInUseUsageDescription (all Turkish); delete app/ios afterwards. grep: every Pressable/BigButton usage has accessibilityLabel and accessibilityHint.</check>
