@@ -22,3 +22,4 @@
 2026-12-12 · 42 · done · ElevenLabs /tts + iOS yedek; check.sh all PASSED (gerçek ses denenmedi)
 2026-12-12 · 43 · done · canlı İETT uçları; Mac'te gerçek veri OK, Render merge sonrası denenecek
 2026-12-12 · 44 · done · KEŞFET + İETT Canlı ekranları; check.sh app PASSED (cihazda denenmedi)
+2026-12-12 · 45 · done · Neredeyim, Şikayetlerim, masa iğneleri; check.sh all PASSED (cihazda/tarayıcıda denenmedi)

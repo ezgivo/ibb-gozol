@@ -1,7 +1,7 @@
 // Pure helpers for what the user says and what goes wrong. Tested with Node.
 import { ApiError, NetworkError, type Oneri } from './api.ts';
 
-export type Intent = 'complaint' | 'call' | 'explore' | 'end';
+export type Intent = 'complaint' | 'call' | 'explore' | 'where' | 'status' | 'end';
 
 /** Turkish lower case without punctuation; "İBB'yi" becomes "ibbyi". */
 function normalize(text: string): string {
@@ -30,6 +30,9 @@ export function yesNo(text: string): 'yes' | 'no' | null {
 const COMPLAINT = /(^| )şikayet (etmek istiyorum|etmeyi istiyorum|edelim|et$|oluştur( |$)|oluşturalım)/;
 const CALL = /(^| )([iı]bb|[iı] b b) ?(yi )?(ara|arayın|arayalım|arar mısın|aramak istiyorum)( |$)/;
 const EXPLORE = /^keşfeti? ?(aç)?$/;
+// Only on its own: "bu binada neredeyim" is a question about the camera view.
+const WHERE = /^((peki|ben|şu an|şu anda|şimdi) )*neredeyim( (ben|şu an|şu anda|şimdi))?$/;
+const STATUS = /(^| )şikayet(im|ime|imin|lerim|lerime|lerimin) (ne oldu|ne durumda|durumu)( |$)|^şikayet(im|lerim)$/;
 const END = /^(tamam )?(çok )?(bitti|bitir|kapat|teşekkürler|teşekkür ederim)( teşekkürler)?$/;
 
 /** What the app can do by itself, without asking the AI. */
@@ -39,6 +42,8 @@ export function localIntent(text: string, oneri: Oneri | null): Intent | null {
   if (CALL.test(said)) return 'call';
   if (END.test(said)) return 'end';
   if (EXPLORE.test(said)) return 'explore';
+  if (WHERE.test(said)) return 'where';
+  if (STATUS.test(said)) return 'status';
   if (yesNo(text) === 'yes') {
     if (oneri === 'sikayet') return 'complaint';
     if (oneri === 'ibb_ara') return 'call';

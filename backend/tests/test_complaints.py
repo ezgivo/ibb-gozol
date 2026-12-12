@@ -169,3 +169,29 @@ def test_rate_limit_ignores_forwarded_for():
         client.post("/complaints/draft", json={"session_id": "yok"}, headers={"X-Forwarded-For": f"10.0.0.{i}"})
     response = client.post("/complaints/draft", json={"session_id": "yok"}, headers={"X-Forwarded-For": "10.9.9.9"})
     assert response.status_code == 429
+
+
+def test_mine_returns_only_that_devices_complaints():
+    first, second = "a" * 32, "b" * 32
+    create(session(), cihaz_id=first)  # 1046
+    create(session(), cihaz_id=second)  # 1047
+    create(session())  # 1048, kimliksiz
+    create(session(), cihaz_id=first)  # 1049
+
+    def mine(cihaz_id: str) -> list[dict]:
+        return client.get("/complaints/mine", params={"cihaz_id": cihaz_id}).json()
+
+    assert [c["id"] for c in mine(first)] == [1049, 1046]
+    assert [c["id"] for c in mine(second)] == [1047]
+    assert mine("c" * 32) == []
+
+    client.post("/desk/complaints/1046/approve", json={"ekip": "Yol Bakım"}, headers=PIN)
+    latest = mine(first)[0]
+    assert set(latest) == {"id", "baslik", "durum", "ekip", "updated_at"}
+    assert (latest["id"], latest["durum"], latest["ekip"]) == (1046, "onaylandi", "Yol Bakım")
+    assert "cihaz_id" not in client.get("/desk/complaints/1046", headers=PIN).json()
+
+
+def test_mine_needs_a_device_id():
+    assert client.get("/complaints/mine").status_code == 400
+    assert client.get("/complaints/mine", params={"cihaz_id": "kisa"}).status_code == 400

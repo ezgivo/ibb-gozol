@@ -11,6 +11,11 @@ export const EKIPLER = [
 ] as const
 
 export type Durum = 'bekliyor' | 'onaylandi' | 'reddedildi'
+export const DURUM_ADI: Record<Durum, string> = {
+  bekliyor: 'Yeni',
+  onaylandi: 'Onaylandı',
+  reddedildi: 'Reddedildi',
+}
 export type Konum = { lat: number; lng: number; dogruluk_m: number | null; adres?: string | null; zaman?: string }
 export type Complaint = {
   id: number

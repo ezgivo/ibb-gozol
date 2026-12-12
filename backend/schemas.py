@@ -9,6 +9,8 @@ Oneri = Literal["yok", "sikayet", "ibb_ara"]
 Guven = Literal["yuksek", "dusuk"]
 Durum = Literal["bekliyor", "onaylandi", "reddedildi"]
 CallDurum = Literal["bekliyor", "baglandi", "bitti"]
+# Uygulamanın ürettiği rastgele kimlik (G31); kişisel veri değil, konumla birlikte loglanmaz.
+CIHAZ_ID = r"^[A-Za-z0-9-]{16,64}$"
 # Görme durumu (G25); app/src/lib/profile.ts ile aynı kimlikler.
 ProfilId = Literal[
     "total", "severe", "moderate", "mild", "central", "tunnel", "blurry", "colour", "light", "age", "skip"
@@ -70,11 +72,20 @@ class ComplaintCreate(ComplaintDraft):
     ozet: str = Field(min_length=1, max_length=1000)
     aciklama: str = Field(min_length=1, max_length=4000)
     konum: Konum | None = None
+    cihaz_id: str | None = Field(default=None, pattern=CIHAZ_ID)
 
 
 class ComplaintCreated(BaseModel):
     id: int
     mesaj: str
+
+
+class MyComplaint(BaseModel):
+    id: int
+    baslik: str
+    durum: Durum
+    ekip: Ekip
+    updated_at: datetime
 
 
 class ComplaintPatch(BaseModel):
@@ -112,6 +123,7 @@ class Complaint(BaseModel):
     ornek: bool
     history: list[HistoryEntry]
     photos: list[bytes] = Field(default_factory=list, exclude=True, repr=False)
+    cihaz_id: str | None = Field(default=None, exclude=True, repr=False)
 
     @computed_field
     @property

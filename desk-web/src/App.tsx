@@ -128,7 +128,8 @@ function Desk({ onLogout }: { onLogout: (notice?: string) => void }) {
       <p className="sr-only" aria-live="polite">{unseen.length > 0 && `${unseen.length} yeni şikayet geldi.`}</p>
       <div className="layout">
         <main>
-          <CallPanel onUnauthorized={unauthorized} onWaiting={setWaiting} />
+          <CallPanel complaints={complaints.data ?? []} onSelect={select}
+            onUnauthorized={unauthorized} onWaiting={setWaiting} />
           {selected ? (
             <ComplaintDetail key={selected.id} item={selected} onChanged={complaints.refresh} />
           ) : (

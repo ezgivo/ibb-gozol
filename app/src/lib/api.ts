@@ -126,8 +126,21 @@ export function complaintCreate(
   sessionId: string,
   draft: ComplaintDraft,
   konum: Konum | null,
+  cihazId: string,
 ): Promise<{ id: number; mesaj: string }> {
-  return postJson('/complaints', { ...draft, session_id: sessionId, konum });
+  return postJson('/complaints', { ...draft, session_id: sessionId, konum, cihaz_id: cihazId });
+}
+
+export type MyComplaint = {
+  id: number;
+  baslik: string;
+  durum: 'bekliyor' | 'onaylandi' | 'reddedildi';
+  ekip: string;
+  updated_at: string;
+};
+
+export function complaintsMine(cihazId: string): Promise<MyComplaint[]> {
+  return request(`/complaints/mine?cihaz_id=${encodeURIComponent(cihazId)}`);
 }
 
 export type CallStatus = { id: string; durum: 'bekliyor' | 'baglandi' | 'bitti'; gorevli: string | null };

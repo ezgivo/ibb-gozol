@@ -62,3 +62,17 @@ test('"keşfet" Keşfet ekranını açar', () => {
   }
   assert.equal(localIntent('bu sokağı keşfetmek istiyorum', null), null);
 });
+
+test('"neredeyim" yerel yanıtlanır', () => {
+  for (const text of ['Neredeyim?', 'Ben neredeyim', 'şu an neredeyim', 'peki şimdi neredeyim']) {
+    assert.equal(localIntent(text, null), 'where', text);
+  }
+  assert.equal(localIntent('bu binada neredeyim sence', null), null);
+});
+
+test('"şikayetim ne oldu" yerel yanıtlanır', () => {
+  for (const text of ['Şikayetim ne oldu?', 'Şikâyetim ne durumda', 'şikayetime ne oldu', 'Şikayetlerim']) {
+    assert.equal(localIntent(text, 'sikayet'), 'status', text);
+  }
+  assert.equal(localIntent('şikayet oluştur', null), 'complaint');
+});

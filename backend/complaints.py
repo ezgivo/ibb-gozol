@@ -106,6 +106,7 @@ class ComplaintStore:
         ornek: bool = False,
         created_at: datetime | None = None,
         key: tuple[str, ...] | None = None,
+        cihaz_id: str | None = None,
     ) -> Complaint:
         """Aynı key ile yinelenen istek (zaman aşımı sonrası tekrar) ilk kaydı döner."""
         with self._lock:
@@ -124,6 +125,7 @@ class ComplaintStore:
                 konum=konum,
                 photos=(photos or [])[:MAX_PHOTOS],
                 ornek=ornek,
+                cihaz_id=cihaz_id,
                 history=[HistoryEntry(durum="bekliyor", zaman=created_at)],
             )
             self._items[item.id] = item
@@ -136,6 +138,12 @@ class ComplaintStore:
         """En yeni önce."""
         with self._lock:
             return [c for c in reversed(self._items.values()) if durum is None or c.durum == durum]
+
+    def mine(self, cihaz_id: str) -> list[Complaint]:
+        """Bu cihazın şikayetleri, son değişen önce."""
+        with self._lock:
+            own = [c for c in reversed(self._items.values()) if c.cihaz_id == cihaz_id]
+        return sorted(own, key=lambda c: c.history[-1].zaman, reverse=True)
 
     def get(self, complaint_id: int) -> Complaint | None:
         with self._lock:

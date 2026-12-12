@@ -1,10 +1,4 @@
-import { formatTime, type Complaint, type Durum } from './api.ts'
-
-const DURUM_ADI: Record<Durum, string> = {
-  bekliyor: 'Yeni',
-  onaylandi: 'Onaylandı',
-  reddedildi: 'Reddedildi',
-}
+import { DURUM_ADI, formatTime, type Complaint, type Durum } from './api.ts'
 
 export function Chip({ durum }: { durum: Durum }) {
   return <span className={`chip ${durum}`}>{DURUM_ADI[durum]}</span>

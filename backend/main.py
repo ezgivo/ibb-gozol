@@ -21,6 +21,7 @@ from auth import client_ip, require_desk_pin
 from config import settings
 from prompts import ILK_SORU
 from schemas import (
+    CIHAZ_ID,
     Alerts,
     ApproveRequest,
     Arrivals,
@@ -40,6 +41,7 @@ from schemas import (
     Durum,
     IettPing,
     Konum,
+    MyComplaint,
     ProfilId,
     RejectRequest,
     TtsRequest,
@@ -288,8 +290,17 @@ def complaint_create(body: ComplaintCreate) -> ComplaintCreated:
         konum=body.konum,
         photos=[frames[i] for i in complaints.pick_frames([n - first for n in body.kare_idleri], len(frames))],
         key=(body.session_id, body.ozet, body.aciklama),
+        cihaz_id=body.cihaz_id,
     )
     return ComplaintCreated(id=item.id, mesaj=f"Şikayetiniz alındı, numarası {item.id}.")
+
+
+@app.get("/complaints/mine", dependencies=[Depends(rate_limit)])
+def complaint_mine(cihaz_id: str = Query(pattern=CIHAZ_ID)) -> list[MyComplaint]:
+    return [
+        MyComplaint(id=c.id, baslik=c.baslik, durum=c.durum, ekip=c.ekip, updated_at=c.history[-1].zaman)
+        for c in complaints.store.mine(cihaz_id)
+    ]
 
 
 @app.exception_handler(calls.CallConflict)

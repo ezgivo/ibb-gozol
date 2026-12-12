@@ -12,6 +12,7 @@ import { errorMessage, yesNo } from '../lib/intent';
 import { useListen } from '../lib/listen';
 import { readLocation, type LocationResult } from '../lib/location';
 import { canListen, getStatuses, openSettings } from '../lib/permissions';
+import { getDeviceId } from '../lib/storage';
 import type { ViewRef } from '../lib/view-ref';
 import { BUTTON_RADIUS, colors, fonts, INSET, MIN_TOUCH } from '../theme';
 
@@ -146,7 +147,8 @@ export default function Complaint() {
     go('sending');
     announce(SENDING);
     try {
-      const created = await complaintCreate(session_id, draft, locationRef.current.konum);
+      const cihazId = await getDeviceId();
+      const created = await complaintCreate(session_id, draft, locationRef.current.konum, cihazId);
       if (!alive.current) return;
       setMessage(created.mesaj);
       go('sent');

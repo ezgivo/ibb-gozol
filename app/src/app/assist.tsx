@@ -6,6 +6,7 @@ import { AppState, Pressable, ScrollView, StyleSheet, Text, View } from 'react-n
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BigButton } from '../components/BigButton';
+import { complaintsAnswer, whereAnswer } from '../lib/answers';
 import { announce, focusFirst, isScreenReaderOn, say, stopSpeaking, useEscapeBack } from '../lib/a11y';
 import { ApiError, assistAsk, assistStart, type AssistResponse, type Konum, type Oneri } from '../lib/api';
 import { discard, takePicture, toUpload } from '../lib/camera';
@@ -118,8 +119,9 @@ export default function Assist() {
       dispatch('heard');
       add({ from: 'user', text });
       const intent = localIntent(text, oneriRef.current);
-      // Keşfet needs no session; the others wait for the first description.
-      if (intent && (sessionRef.current || intent === 'explore')) act(intent);
+      // Answered without the AI. Keşfet needs no session; the others wait for the first description.
+      if (intent === 'where' || intent === 'status') reply(intent);
+      else if (intent && (sessionRef.current || intent === 'explore')) act(intent);
       else turn(text);
     },
     onSilence: () => {
@@ -206,6 +208,18 @@ export default function Assist() {
     if (await speak(id, lines)) await listenNow(id);
   };
 
+  /** "Neredeyim?" and "Şikayetim ne oldu?": spoken here, then the conversation goes on. */
+  const reply = async (intent: 'where' | 'status') => {
+    const id = ++runRef.current;
+    dispatch('request');
+    // A later "evet" must not answer the older suggestion.
+    oneriRef.current = null;
+    const text = intent === 'where' ? (await whereAnswer({ ask: false })).text : await complaintsAnswer();
+    if (id !== runRef.current) return;
+    add({ from: 'ai', text });
+    if (await speak(id, [text])) await listenNow(id);
+  };
+
   const openComplaint = () => {
     const session_id = sessionRef.current;
     if (!session_id) {
@@ -237,7 +251,7 @@ export default function Assist() {
     goBack();
   };
 
-  const act = (intent: Intent) => {
+  const act = (intent: Exclude<Intent, 'where' | 'status'>) => {
     if (intent === 'complaint') openComplaint();
     else if (intent === 'call') openCall();
     else if (intent === 'explore') openExplore();
