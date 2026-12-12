@@ -6,3 +6,4 @@
 2026-12-12 · 02 · done · /assist endpoints, 18 tests; checker PASS (note: XFF rate-limit bypass)
 2026-12-12 · 03 · done · complaints + desk API + seed; checker PASS
 2026-12-12 · 04 · done · call queue, LiveKit tokens, location; checker PASS
+2026-12-12 · 05 · done · desk web with calls and map; checker PASS (LiveKit mock only)
