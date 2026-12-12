@@ -4,3 +4,4 @@ anthropic
 livekit-api
 python-multipart
 pydantic-settings
+httpx

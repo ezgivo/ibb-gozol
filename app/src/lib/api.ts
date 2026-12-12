@@ -39,6 +39,18 @@ export async function request<T>(path: string, init: RequestInit = {}): Promise<
   }
 }
 
+/** Natural voice (mp3) for `metin`. Throws when the server cannot produce it; `signal` cancels. */
+export async function tts(metin: string, signal: AbortSignal): Promise<ArrayBuffer> {
+  const response = await fetch(`${API_URL}/tts`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ metin }),
+    signal,
+  });
+  if (!response.ok) throw new ApiError('Ses alınamadı.', response.status);
+  return response.arrayBuffer();
+}
+
 export type Oneri = 'yok' | 'sikayet' | 'ibb_ara';
 
 export type AssistResponse = {

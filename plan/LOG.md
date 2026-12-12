@@ -19,3 +19,4 @@
 2026-12-12 · M1 · done · Ezgi tested iPhone Release; fixes in PR 3 and PR 4
 2026-12-12 · 40 · done · görme durumu seçimi + AI bağlamı; check.sh all PASSED
 2026-12-12 · 41 · done · ikon A, açılış, masa başlığı; check.sh all PASSED
+2026-12-12 · 42 · done · ElevenLabs /tts + iOS yedek; check.sh all PASSED (gerçek ses denenmedi)

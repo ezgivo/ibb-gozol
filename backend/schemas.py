@@ -56,6 +56,10 @@ class Konum(BaseModel):
     adres: str | None = Field(default=None, max_length=300)
 
 
+class TtsRequest(BaseModel):
+    metin: str
+
+
 class DraftRequest(BaseModel):
     session_id: str
 

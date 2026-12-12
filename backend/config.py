@@ -11,6 +11,9 @@ class Settings(BaseSettings):
     anthropic_api_key: str = ""
     model_simple: str = "claude-haiku-5-5"
     model_complex: str = "claude-sonnet-5-5"
+    elevenlabs_api_key: str = ""
+    elevenlabs_voice_id: str = "KAGDtM2gzDrjWlUp2KNe"  # Deniz (PROJECT.md K17)
+    elevenlabs_model: str = "eleven_flash_v2_5"
     livekit_url: str = ""
     livekit_api_key: str = ""
     livekit_api_secret: str = ""

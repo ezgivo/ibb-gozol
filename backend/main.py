@@ -3,6 +3,7 @@
 import threading
 import time
 from collections import defaultdict, deque
+from contextlib import asynccontextmanager
 from typing import get_args
 
 from fastapi import APIRouter, Depends, FastAPI, File, Form, HTTPException, Request, Response, UploadFile
@@ -14,6 +15,7 @@ from starlette.formparsers import MultiPartParser
 import assist
 import calls
 import complaints
+import tts
 from auth import client_ip, require_desk_pin
 from config import settings
 from prompts import ILK_SORU
@@ -35,6 +37,7 @@ from schemas import (
     Konum,
     ProfilId,
     RejectRequest,
+    TtsRequest,
 )
 from sessions import Session, store
 
@@ -42,6 +45,7 @@ MAX_IMAGE_BYTES = 6 * 1024 * 1024
 MAX_BODY_BYTES = MAX_IMAGE_BYTES + 64 * 1024
 MAX_SORU_CHARS = 1000
 RATE_LIMIT = 30  # istek / dakika / IP
+TTS_RATE_LIMIT = 60  # /tts için ayrı sayaç
 TOO_LARGE = "Fotoğraf çok büyük. En fazla 6 MB olabilir."
 
 # KVKK: yükleme hiçbir zaman geçici dosyaya taşmasın; büyük gövdeler ayrıştırılmadan önce reddedilir.
@@ -71,7 +75,15 @@ class BodyLimit:
         await self.app(scope, replay, send)
 
 
-app = FastAPI(title="GözOl API")
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    if settings.elevenlabs_api_key:
+        # Arka planda: açılış ve /health beklemez.
+        threading.Thread(target=tts.prewarm, daemon=True).start()
+    yield
+
+
+app = FastAPI(title="GözOl API", lifespan=lifespan)
 app.add_middleware(BodyLimit)
 if settings.seed_demo_data == "1":
     complaints.store.seed_demo()
@@ -99,20 +111,28 @@ def assist_error(_: Request, error: assist.AssistError) -> JSONResponse:
     return JSONResponse({"mesaj": str(error)}, status_code=502)
 
 
-_hits: defaultdict[str, deque[float]] = defaultdict(deque)
+_hits: defaultdict[tuple[str, str], deque[float]] = defaultdict(deque)
 _hits_lock = threading.Lock()
 
 
-def rate_limit(request: Request) -> None:
-    ip = client_ip(request)
+def check_rate(request: Request, scope: str, limit: int) -> None:
+    key = (scope, client_ip(request))
     now = time.monotonic()
     with _hits_lock:
-        hits = _hits[ip]
+        hits = _hits[key]
         while hits and hits[0] <= now - 60:
             hits.popleft()
-        if len(hits) >= RATE_LIMIT:
+        if len(hits) >= limit:
             raise HTTPException(429, "Çok fazla istek. Biraz bekleyip tekrar dene.")
         hits.append(now)
+
+
+def rate_limit(request: Request) -> None:
+    check_rate(request, "api", RATE_LIMIT)
+
+
+def tts_rate_limit(request: Request) -> None:
+    check_rate(request, "tts", TTS_RATE_LIMIT)
 
 
 def read_image(image: UploadFile) -> tuple[bytes, str]:
@@ -187,6 +207,22 @@ def assist_ask(
         raise HTTPException(400, "Soru boş ya da çok uzun.")
     data, media_type = read_image(image)
     return assist.answer(session, data, media_type, soru, read_konum(konum), read_profil(profil))
+
+
+@app.post("/tts", dependencies=[Depends(tts_rate_limit)])
+def text_to_speech(body: TtsRequest) -> Response:
+    text = body.metin.strip()
+    if not text:
+        raise HTTPException(400, "Metin boş.")
+    if len(text) > tts.MAX_CHARS:
+        raise HTTPException(413, f"Metin çok uzun. En fazla {tts.MAX_CHARS} karakter olabilir.")
+    if not settings.elevenlabs_api_key:
+        raise HTTPException(503, "Doğal ses şu an kapalı.")
+    try:
+        audio = tts.synthesize(text)
+    except tts.TtsError as error:
+        raise HTTPException(502, str(error)) from error
+    return Response(audio, media_type="audio/mpeg", headers={"Cache-Control": "no-store"})
 
 
 @app.post("/complaints/draft", dependencies=[Depends(rate_limit)])

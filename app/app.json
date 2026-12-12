@@ -72,7 +72,15 @@
         }
       ],
       "@livekit/react-native-expo-plugin",
-      "@config-plugins/react-native-webrtc"
+      "@config-plugins/react-native-webrtc",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "GözOl sorularını duymak ve İBB görevlisiyle konuşmak için mikrofonu kullanır.",
+          "recordAudioAndroid": true,
+          "enableBackgroundPlayback": false
+        }
+      ]
     ],
     "scheme": "gozol",
     "backgroundColor": "#000000"
