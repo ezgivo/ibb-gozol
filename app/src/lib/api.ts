@@ -39,6 +39,18 @@ export async function request<T>(path: string, init: RequestInit = {}): Promise<
   }
 }
 
+/** Natural voice (mp3) for `metin`. Throws when the server cannot produce it; `signal` cancels. */
+export async function tts(metin: string, signal: AbortSignal): Promise<ArrayBuffer> {
+  const response = await fetch(`${API_URL}/tts`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ metin }),
+    signal,
+  });
+  if (!response.ok) throw new ApiError('Ses alınamadı.', response.status);
+  return response.arrayBuffer();
+}
+
 export type Oneri = 'yok' | 'sikayet' | 'ibb_ara';
 
 export type AssistResponse = {
@@ -59,19 +71,30 @@ function imageForm(image: Blob): FormData {
   return form;
 }
 
-/** The location is optional: the assistant answers without it too. */
-function assistForm(image: Blob, konum: Konum | null): FormData {
+/** Location and vision profile are optional: the assistant answers without them too. */
+function assistForm(image: Blob, konum: Konum | null, profil: readonly string[]): FormData {
   const form = imageForm(image);
   if (konum) form.append('konum', JSON.stringify(konum));
+  if (profil.length) form.append('profil', profil.join(','));
   return form;
 }
 
-export function assistStart(image: Blob, konum: Konum | null = null): Promise<AssistResponse> {
-  return request('/assist/start', { method: 'POST', body: assistForm(image, konum) });
+export function assistStart(
+  image: Blob,
+  konum: Konum | null = null,
+  profil: readonly string[] = [],
+): Promise<AssistResponse> {
+  return request('/assist/start', { method: 'POST', body: assistForm(image, konum, profil) });
 }
 
-export function assistAsk(sessionId: string, image: Blob, soru: string, konum: Konum | null = null): Promise<AssistResponse> {
-  const form = assistForm(image, konum);
+export function assistAsk(
+  sessionId: string,
+  image: Blob,
+  soru: string,
+  konum: Konum | null = null,
+  profil: readonly string[] = [],
+): Promise<AssistResponse> {
+  const form = assistForm(image, konum, profil);
   form.append('soru', soru.slice(0, 1000));
   return request(`/assist/${encodeURIComponent(sessionId)}/ask`, { method: 'POST', body: form });
 }
@@ -103,8 +126,21 @@ export function complaintCreate(
   sessionId: string,
   draft: ComplaintDraft,
   konum: Konum | null,
+  cihazId: string,
 ): Promise<{ id: number; mesaj: string }> {
-  return postJson('/complaints', { ...draft, session_id: sessionId, konum });
+  return postJson('/complaints', { ...draft, session_id: sessionId, konum, cihaz_id: cihazId });
+}
+
+export type MyComplaint = {
+  id: number;
+  baslik: string;
+  durum: 'bekliyor' | 'onaylandi' | 'reddedildi';
+  ekip: string;
+  updated_at: string;
+};
+
+export function complaintsMine(cihazId: string): Promise<MyComplaint[]> {
+  return request(`/complaints/mine?cihaz_id=${encodeURIComponent(cihazId)}`);
 }
 
 export type CallStatus = { id: string; durum: 'bekliyor' | 'baglandi' | 'bitti'; gorevli: string | null };
@@ -125,4 +161,46 @@ export function callLocation(id: string, konum: Konum): Promise<CallStatus> {
 
 export function callEnd(id: string): Promise<CallStatus> {
   return request(`/calls/${encodeURIComponent(id)}/end`, { method: 'POST' });
+}
+
+export type Durak = { kod: string; ad: string; yon: string; mesafe_m: number };
+
+export type Varis = { hat: string; dakika: number; yon: string };
+
+export type Arrivals = {
+  durak: string;
+  varislar: Varis[];
+  uyarilar: string[];
+  /** The whole answer as one Turkish sentence, for speaking. */
+  cumle: string;
+  eksik: boolean;
+};
+
+export function iettNearby(lat: number, lng: number): Promise<Durak[]> {
+  return request(`/iett/nearby?lat=${lat}&lng=${lng}`);
+}
+
+export function iettArrivals(durak: string): Promise<Arrivals> {
+  return request(`/iett/arrivals?durak=${encodeURIComponent(durak)}`);
+}
+
+export type RouteStop = { ad: string; lat: number; lng: number; tanitim: string };
+
+export type RouteStep = {
+  tarif: string;
+  mesafe_m: number;
+  notlar: string[];
+  kaynak: 'osm' | 'elle';
+  /** Where the step ends. */
+  lat: number;
+  lng: number;
+};
+
+export type Route = { id: string; ad: string; ozet: string } & (
+  | { tur: 'gezi'; duraklar: RouteStop[] }
+  | { tur: 'engelsiz'; uyari: string; baslangic: { ad: string; lat: number; lng: number }; adimlar: RouteStep[] }
+);
+
+export function routes(): Promise<Route[]> {
+  return request('/routes');
 }

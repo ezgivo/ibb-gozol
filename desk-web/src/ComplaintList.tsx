@@ -1,10 +1,4 @@
-import { formatTime, type Complaint, type Durum } from './api.ts'
-
-const DURUM_ADI: Record<Durum, string> = {
-  bekliyor: 'Yeni',
-  onaylandi: 'Onaylandı',
-  reddedildi: 'Reddedildi',
-}
+import { DURUM_ADI, formatTime, type Complaint, type Durum } from './api.ts'
 
 export function Chip({ durum }: { durum: Durum }) {
   return <span className={`chip ${durum}`}>{DURUM_ADI[durum]}</span>
@@ -37,7 +31,6 @@ export default function ComplaintList({ items, selectedId, unseen, onSelect }: P
             >
               <span className="meta">
                 #{c.id} · {formatTime(c.created_at)} <Chip durum={c.durum} />
-                {c.ornek && <span className="chip sample">Örnek</span>}
               </span>
               <strong>{c.baslik}</strong>
               <span className="short">{c.ozet}</span>

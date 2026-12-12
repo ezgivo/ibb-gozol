@@ -1,8 +1,12 @@
+import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
+import { File, Paths } from 'expo-file-system';
 import { router } from 'expo-router';
 import * as Speech from 'expo-speech';
 import { useCallback, useEffect, useState, type RefObject } from 'react';
 import { AccessibilityInfo } from 'react-native';
 
+import { tts } from './api';
+import { createSpeaker, TTS_TIMEOUT_MS } from './speaker';
 import { speechTimeoutMs } from './speech-timing';
 import type { ViewRef } from './view-ref';
 
@@ -21,35 +25,110 @@ export function announce(text: string): void {
   AccessibilityInfo.announceForAccessibilityWithOptions(text, { queue: true });
 }
 
-/**
- * Speaks once (K8): VoiceOver announcement when it is on, otherwise Turkish TTS.
- * Resolves when the speech ends or is stopped.
- */
-export async function say(text: string): Promise<void> {
-  const screenReader = await isScreenReaderOn();
-  if (!screenReader) await Speech.stop();
-
-  return new Promise((resolve) => {
-    let subscription: { remove(): void } | undefined;
-    const done = () => {
+/** Runs `begin` and resolves when it calls `done`, when `signal` aborts or after `limitMs`. */
+function untilDone(
+  signal: AbortSignal,
+  limitMs: number,
+  begin: (done: (error?: Error) => void) => () => void,
+): Promise<void> {
+  return new Promise((resolve, reject) => {
+    let cleanUp = () => {};
+    const done = (error?: Error) => {
       clearTimeout(timer);
-      subscription?.remove();
-      resolve();
+      signal.removeEventListener('abort', abort);
+      cleanUp();
+      if (error) reject(error);
+      else resolve();
     };
-    const timer = setTimeout(done, speechTimeoutMs(text));
-
-    if (screenReader) {
-      subscription = AccessibilityInfo.addEventListener('announcementFinished', (event) => {
-        if (event.announcement === text) done();
-      });
-      announce(text);
-    } else {
-      Speech.speak(text, { language: 'tr-TR', onDone: done, onStopped: done, onError: done });
+    const abort = () => done();
+    const timer = setTimeout(done, limitMs);
+    if (signal.aborted) return done();
+    signal.addEventListener('abort', abort);
+    try {
+      cleanUp = begin(done);
+    } catch (error) {
+      done(error as Error);
     }
   });
 }
 
+// One player for the whole app: removing a player would deactivate the shared audio session.
+let player: AudioPlayer | undefined;
+let audioFiles = 0;
+
+async function playAudio(audio: ArrayBuffer, text: string, signal: AbortSignal): Promise<void> {
+  const file = new File(Paths.cache, `tts-${++audioFiles}.mp3`);
+  try {
+    file.create({ overwrite: true });
+    await file.write(new Uint8Array(audio));
+    // playAndRecord keeps the microphone usable; not through the earpiece means the speaker.
+    await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true, shouldRouteThroughEarpiece: false });
+    if (signal.aborted) return;
+    const active = (player ??= createAudioPlayer(null, { keepAudioSessionActive: true }));
+    await untilDone(signal, speechTimeoutMs(text), (done) => {
+      const subscription = active.addListener('playbackStatusUpdate', (status) => {
+        if (status.error) done(new Error(status.error));
+        else if (status.didJustFinish) done();
+      });
+      active.replace(file.uri);
+      active.play();
+      // Nothing was heard: let the iOS voice say it instead.
+      const stuck = setTimeout(() => {
+        if (!active.playing && active.currentTime === 0) done(new Error('Ses çalınamadı.'));
+      }, TTS_TIMEOUT_MS);
+      return () => {
+        clearTimeout(stuck);
+        subscription.remove();
+        active.pause();
+      };
+    });
+  } finally {
+    // The audio can repeat what the camera saw: it is not kept (G13).
+    try {
+      file.delete();
+    } catch {
+      // Never written, or the OS cleared its cache.
+    }
+  }
+}
+
+async function speakSystem(text: string, signal: AbortSignal): Promise<void> {
+  await Speech.stop();
+  await untilDone(signal, speechTimeoutMs(text), (done) => {
+    const finished = () => done();
+    Speech.speak(text, { language: 'tr-TR', onDone: finished, onStopped: finished, onError: finished });
+    return () => {
+      if (signal.aborted) Speech.stop();
+    };
+  });
+}
+
+const speaker = createSpeaker({ fetchAudio: tts, playAudio, speakSystem });
+
+/**
+ * Speaks once (K8): VoiceOver announcement when it is on, otherwise the natural voice (G27) or,
+ * without it, the iOS one. `systemVoice` skips the natural voice, so the audio session is untouched.
+ * Resolves when the speech ends or is stopped.
+ */
+export async function say(text: string, options?: { systemVoice?: boolean }): Promise<void> {
+  if (!(await isScreenReaderOn())) return speaker.speak(text, options);
+
+  return new Promise((resolve) => {
+    const done = () => {
+      clearTimeout(timer);
+      subscription.remove();
+      resolve();
+    };
+    const timer = setTimeout(done, speechTimeoutMs(text));
+    const subscription = AccessibilityInfo.addEventListener('announcementFinished', (event) => {
+      if (event.announcement === text) done();
+    });
+    announce(text);
+  });
+}
+
 export function stopSpeaking(): void {
+  speaker.stop();
   Speech.stop();
 }
 
@@ -59,6 +138,16 @@ export function focusFirst(ref: RefObject<ViewRef | null>): () => void {
     if (ref.current) AccessibilityInfo.sendAccessibilityEvent(ref.current, 'focus');
   }, 500);
   return () => clearTimeout(timer);
+}
+
+const SETTLE_MS = 1000;
+
+/**
+ * For a press that replaces the focused button: VoiceOver reads the new one and would cut off an
+ * announcement made at the same moment. Waits for that readout to start; no wait without VoiceOver.
+ */
+export async function settleFocus(): Promise<void> {
+  if (await isScreenReaderOn()) await new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
 }
 
 /** Two-finger Z (VoiceOver escape): pass to onAccessibilityEscape of a screen's root view. */

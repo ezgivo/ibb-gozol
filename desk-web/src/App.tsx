@@ -8,6 +8,7 @@ import ComplaintDetail from './ComplaintDetail.tsx'
 import ComplaintList from './ComplaintList.tsx'
 
 const TITLE = 'İBB Destek Masası'
+const PAGE_TITLE = 'İBB GözOl · Destek Masası'
 
 function Login({ notice, onLogin }: { notice: string; onLogin: () => void }) {
   const [value, setValue] = useState('')
@@ -95,9 +96,9 @@ function Desk({ onLogout }: { onLogout: (notice?: string) => void }) {
 
   useEffect(() => {
     const count = waiting + unseen.length
-    document.title = count ? `(${count}) ${TITLE}` : TITLE
+    document.title = count ? `(${count}) ${PAGE_TITLE}` : PAGE_TITLE
     return () => {
-      document.title = TITLE
+      document.title = PAGE_TITLE
     }
   }, [waiting, unseen.length])
 
@@ -112,7 +113,7 @@ function Desk({ onLogout }: { onLogout: (notice?: string) => void }) {
   return (
     <>
       <header className="top">
-        <h1><span className="logo" aria-hidden="true" />{TITLE} · GözOl</h1>
+        <h1><img className="logo" src="/amblem-navy.png" alt="İBB" />{TITLE} · GözOl</h1>
         <div className="row">
           <span className={online ? 'online' : 'offline'} role="status">
             ● {online ? 'Çevrimiçi' : 'Bağlantı yok'}
@@ -121,13 +122,14 @@ function Desk({ onLogout }: { onLogout: (notice?: string) => void }) {
         </div>
       </header>
       {mocks.length > 0 && (
-        <p className="banner mock">Örnek (mock) mod: {mocks.join(' ve ')} gerçek değil.</p>
+        <p className="banner mock">Deneme modu: {mocks.join(' ve ')} gerçek değil.</p>
       )}
       {complaints.error && <p className="banner error" role="alert">{complaints.error}</p>}
       <p className="sr-only" aria-live="polite">{unseen.length > 0 && `${unseen.length} yeni şikayet geldi.`}</p>
       <div className="layout">
         <main>
-          <CallPanel onUnauthorized={unauthorized} onWaiting={setWaiting} />
+          <CallPanel complaints={complaints.data ?? []} onSelect={select}
+            onUnauthorized={unauthorized} onWaiting={setWaiting} />
           {selected ? (
             <ComplaintDetail key={selected.id} item={selected} onChanged={complaints.refresh} />
           ) : (

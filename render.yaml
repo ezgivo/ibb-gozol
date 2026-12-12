@@ -19,6 +19,12 @@ services:
         sync: false
       - key: DESK_PIN
         sync: false
+      - key: ELEVENLABS_API_KEY
+        sync: false
+      - key: ELEVENLABS_VOICE_ID
+        value: KAGDtM2gzDrjWlUp2KNe
+      - key: ELEVENLABS_MODEL
+        value: eleven_flash_v2_5
       - key: MODEL_SIMPLE
         value: claude-haiku-5-5
       - key: MODEL_COMPLEX

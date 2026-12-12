@@ -14,7 +14,6 @@ import {
   type PermissionStatus,
   type Statuses,
 } from '../lib/permissions';
-import { setOnboarded } from '../lib/storage';
 import type { ViewRef } from '../lib/view-ref';
 import { BUTTON_RADIUS, colors, fonts, INSET } from '../theme';
 
@@ -45,23 +44,23 @@ export default function Onboarding() {
     return () => subscription.remove();
   }, []);
 
-  const goHome = () => {
+  // The vision profile page comes next; it marks onboarding as done.
+  const goNext = () => {
     stopSpeaking();
-    router.replace('/');
+    router.replace({ pathname: '/profile', params: { from: 'onboarding' } });
   };
 
   const onContinue = async () => {
-    if (asked) return goHome();
+    if (asked) return goNext();
     if (busy.current) return;
     busy.current = true;
     const result = await requestAll();
-    await setOnboarded();
     busy.current = false;
     setStatuses(result);
     setAsked(true);
     const explanation = deniedMessage(result);
     if (explanation) say(explanation);
-    else goHome();
+    else goNext();
   };
 
   return (
@@ -112,7 +111,7 @@ export default function Onboarding() {
         ref={continueRef}
         title="DEVAM"
         accessibilityLabel="Devam"
-        accessibilityHint={asked ? 'Ana ekrana geçer.' : 'İzinleri sırayla sorar.'}
+        accessibilityHint={asked ? 'Sonraki adıma geçer.' : 'İzinleri sırayla sorar.'}
         variant="yellow"
         radii={{ top: 24, bottom: BUTTON_RADIUS }}
         onPress={onContinue}

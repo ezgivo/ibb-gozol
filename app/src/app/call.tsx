@@ -136,7 +136,10 @@ export default function Call() {
       setShared(konum !== null);
       setJoin({ ...created, audio: microphone === 'granted' });
       setPhase('waiting');
-      say([CALLING, microphone === 'granted' ? '' : MIC_DENIED, konum ? '' : NO_LOCATION].filter(Boolean).join(' '));
+      // During a call LiveKit owns the audio session, so the iOS voice is used.
+      say([CALLING, microphone === 'granted' ? '' : MIC_DENIED, konum ? '' : NO_LOCATION].filter(Boolean).join(' '), {
+        systemVoice: true,
+      });
     } catch (error) {
       if (!closed.current) block(callId.current ? FAILED : errorMessage(error));
     }
@@ -217,7 +220,7 @@ export default function Call() {
           connected = true;
           setPhase('connected');
           Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-          say(CONNECTED);
+          say(CONNECTED, { systemVoice: true });
         }
       } catch (error) {
         // A short network gap is retried; a forgotten call is over.

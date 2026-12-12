@@ -2,6 +2,7 @@
 
 export const colors = {
   yellow: '#FFD60A',
+  brand: '#1F4489',
   blue: '#0A3FD6',
   red: '#D70015',
   green: '#7EE787',

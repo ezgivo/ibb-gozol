@@ -75,7 +75,7 @@ textarea { resize: vertical; }
   background: #fff;
   border-bottom: 1px solid var(--line);
 }
-.logo { width: 36px; height: 36px; border-radius: 10px; background: var(--blue); }
+.logo { height: 32px; width: auto; }
 .online { color: var(--green); font-weight: 700; }
 .offline { color: #b00012; font-weight: 700; }
 .banner { padding: 8px 24px; font-weight: 700; }
@@ -130,7 +130,6 @@ aside {
 .chip.bekliyor { background: var(--yellow); color: #000; }
 .chip.onaylandi { background: var(--green); color: #fff; }
 .chip.reddedildi { background: var(--red); color: #fff; }
-.chip.sample { border: 1px solid #6b7280; color: var(--muted); }
 
 .incoming {
   display: flex;
@@ -166,6 +165,22 @@ aside {
 .map.empty { display: grid; place-items: center; color: #111; font-weight: 700; }
 .small-map { display: flex; flex-direction: column; max-width: 420px; }
 .small-map .map { min-height: 180px; }
+.complaint-map { display: flex; flex-direction: column; gap: 8px; }
+.complaint-map .map { height: 340px; }
+.pin-label {
+  display: inline-block;
+  transform: translate(-50%, -50%);
+  padding: 4px 10px;
+  border: 2px solid #111;
+  border-radius: 14px;
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.pin-label.bekliyor { background: var(--yellow); color: #000; }
+.pin-label.onaylandi { background: var(--green); color: #fff; }
+.pin-label.reddedildi { background: #5b616b; color: #fff; }
+.pin:focus-visible .pin-label { outline: 3px solid var(--blue); outline-offset: 2px; }
 .photo { display: block; width: 180px; height: 120px; object-fit: cover; border-radius: 12px; }
 .result { color: var(--green); font-weight: 700; }
 .result:empty { display: none; }

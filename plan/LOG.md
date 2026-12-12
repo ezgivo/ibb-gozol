@@ -17,3 +17,12 @@
 2026-12-12 · 99 · done · G1-G14 check; G3 partial; border + settings button fixes
 2026-12-12 · plan · done · Faz 2 (40–48, M2) and Faz 3 (35, 36) planned; old 20 replaced; brand assets in design/brand
 2026-12-12 · M1 · done · Ezgi tested iPhone Release; fixes in PR 3 and PR 4
+2026-12-12 · 40 · done · görme durumu seçimi + AI bağlamı; check.sh all PASSED
+2026-12-12 · 41 · done · ikon A, açılış, masa başlığı; check.sh all PASSED
+2026-12-12 · 42 · done · ElevenLabs /tts + iOS yedek; check.sh all PASSED (gerçek ses denenmedi)
+2026-12-12 · 43 · done · canlı İETT uçları; Mac'te gerçek veri OK, Render merge sonrası denenecek
+2026-12-12 · 44 · done · KEŞFET + İETT Canlı ekranları; check.sh app PASSED (cihazda denenmedi)
+2026-12-12 · 45 · done · Neredeyim, Şikayetlerim, masa iğneleri; check.sh all PASSED (cihazda/tarayıcıda denenmedi)
+2026-12-12 · 46 · done · sohbette canlı İETT; check.sh backend PASSED (gerçek model denenmedi)
+2026-12-12 · 47 · done · sesli rotalar + engelsiz rota; check.sh all PASSED (cihazda denenmedi)
+2026-12-12 · 48 · done · Faz 2 demo hazırlığı; check.sh all PASSED, CI 3.12 hatası düzeltildi

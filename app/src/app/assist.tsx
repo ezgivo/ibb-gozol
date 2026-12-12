@@ -6,6 +6,7 @@ import { AppState, Pressable, ScrollView, StyleSheet, Text, View } from 'react-n
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BigButton } from '../components/BigButton';
+import { complaintsAnswer, whereAnswer } from '../lib/answers';
 import { announce, focusFirst, isScreenReaderOn, say, stopSpeaking, useEscapeBack } from '../lib/a11y';
 import { ApiError, assistAsk, assistStart, type AssistResponse, type Konum, type Oneri } from '../lib/api';
 import { discard, takePicture, toUpload } from '../lib/camera';
@@ -23,6 +24,7 @@ import {
   openSettings,
 } from '../lib/permissions';
 import { nextPhase, type Phase, type PhaseEvent } from '../lib/phase';
+import { getProfile } from '../lib/storage';
 import { TimeoutError, withTimeout } from '../lib/timeout';
 import type { ViewRef } from '../lib/view-ref';
 import { BUTTON_RADIUS, colors, fonts, INSET, MIN_TOUCH } from '../theme';
@@ -116,8 +118,10 @@ export default function Assist() {
     onText: (text) => {
       dispatch('heard');
       add({ from: 'user', text });
-      const intent = sessionRef.current ? localIntent(text, oneriRef.current) : null;
-      if (intent) act(intent);
+      const intent = localIntent(text, oneriRef.current);
+      // Answered without the AI. Keşfet needs no session; the others wait for the first description.
+      if (intent === 'where' || intent === 'status') reply(intent);
+      else if (intent && (sessionRef.current || intent === 'explore')) act(intent);
       else turn(text);
     },
     onSilence: () => {
@@ -167,11 +171,13 @@ export default function Assist() {
       const locating = currentLocation();
       uri = await withTimeout(takePicture(camera.current), PHOTO_MS, PHOTO_MESSAGE, discard);
       const konum = await locating;
+      // Read for every turn: the user may have just changed it.
+      const profil = await getProfile();
       if (id !== runRef.current) return;
       reply =
         sessionRef.current && soru
-          ? await assistAsk(sessionRef.current, toUpload(uri), soru, konum)
-          : await assistStart(toUpload(uri), konum);
+          ? await assistAsk(sessionRef.current, toUpload(uri), soru, konum, profil)
+          : await assistStart(toUpload(uri), konum, profil);
     } catch (error) {
       if (error instanceof TimeoutError) {
         setCameraReady(false);
@@ -202,6 +208,18 @@ export default function Assist() {
     if (await speak(id, lines)) await listenNow(id);
   };
 
+  /** "Neredeyim?" and "Şikayetim ne oldu?": spoken here, then the conversation goes on. */
+  const reply = async (intent: 'where' | 'status') => {
+    const id = ++runRef.current;
+    dispatch('request');
+    // A later "evet" must not answer the older suggestion.
+    oneriRef.current = null;
+    const text = intent === 'where' ? (await whereAnswer({ ask: false })).text : await complaintsAnswer();
+    if (id !== runRef.current) return;
+    add({ from: 'ai', text });
+    if (await speak(id, [text])) await listenNow(id);
+  };
+
   const openComplaint = () => {
     const session_id = sessionRef.current;
     if (!session_id) {
@@ -218,14 +236,25 @@ export default function Assist() {
     router.push({ pathname: '/call', params: session_id ? { session_id } : {} });
   };
 
+  const openExplore = () => {
+    interrupt('reset');
+    router.push('/kesfet');
+  };
+
+  const openProfile = () => {
+    interrupt('reset');
+    router.push('/profile');
+  };
+
   const close = () => {
     interrupt('reset');
     goBack();
   };
 
-  const act = (intent: Intent) => {
+  const act = (intent: Exclude<Intent, 'where' | 'status'>) => {
     if (intent === 'complaint') openComplaint();
     else if (intent === 'call') openCall();
+    else if (intent === 'explore') openExplore();
     else close();
   };
 
@@ -312,6 +341,17 @@ export default function Assist() {
           </Text>
         </Pressable>
         <View style={styles.pills}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Görme durumum"
+            accessibilityHint="Görme durumu seçimini değiştirirsin."
+            onPress={openProfile}
+            style={styles.profile}
+          >
+            <Text maxFontSizeMultiplier={1.6} style={styles.profileText}>
+              Görme durumum
+            </Text>
+          </Pressable>
           {phase !== 'idle' ? (
             <Text maxFontSizeMultiplier={1.6} style={styles.status}>
               {STATUS[phase]}
@@ -416,6 +456,16 @@ const styles = StyleSheet.create({
   },
   closeIcon: { color: colors.white, fontFamily: fonts.extraBold, fontSize: 28 },
   pills: { flexShrink: 1, alignItems: 'flex-end', gap: 8 },
+  profile: {
+    minHeight: MIN_TOUCH,
+    justifyContent: 'center',
+    paddingHorizontal: 18,
+    borderRadius: MIN_TOUCH / 2,
+    borderWidth: 2,
+    borderColor: colors.white,
+    backgroundColor: colors.background,
+  },
+  profileText: { color: colors.white, fontFamily: fonts.semiBold, fontSize: 18 },
   status: {
     color: colors.black,
     backgroundColor: colors.yellow,

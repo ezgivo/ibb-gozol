@@ -1,7 +1,7 @@
 """API ve model çıktı şemaları."""
 
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, computed_field
 
@@ -9,6 +9,12 @@ Oneri = Literal["yok", "sikayet", "ibb_ara"]
 Guven = Literal["yuksek", "dusuk"]
 Durum = Literal["bekliyor", "onaylandi", "reddedildi"]
 CallDurum = Literal["bekliyor", "baglandi", "bitti"]
+# Uygulamanın ürettiği rastgele kimlik (G31); kişisel veri değil, konumla birlikte loglanmaz.
+CIHAZ_ID = r"^[A-Za-z0-9-]{16,64}$"
+# Görme durumu (G25); app/src/lib/profile.ts ile aynı kimlikler.
+ProfilId = Literal[
+    "total", "severe", "moderate", "mild", "central", "tunnel", "blurry", "colour", "light", "age", "skip"
+]
 Kategori = Literal[
     "Yol ve kaldırım", "Aydınlatma", "Engelli erişimi", "Temizlik", "Park ve yeşil alan", "Toplu taşıma", "Diğer"
 ]
@@ -52,6 +58,10 @@ class Konum(BaseModel):
     adres: str | None = Field(default=None, max_length=300)
 
 
+class TtsRequest(BaseModel):
+    metin: str
+
+
 class DraftRequest(BaseModel):
     session_id: str
 
@@ -62,11 +72,20 @@ class ComplaintCreate(ComplaintDraft):
     ozet: str = Field(min_length=1, max_length=1000)
     aciklama: str = Field(min_length=1, max_length=4000)
     konum: Konum | None = None
+    cihaz_id: str | None = Field(default=None, pattern=CIHAZ_ID)
 
 
 class ComplaintCreated(BaseModel):
     id: int
     mesaj: str
+
+
+class MyComplaint(BaseModel):
+    id: int
+    baslik: str
+    durum: Durum
+    ekip: Ekip
+    updated_at: datetime
 
 
 class ComplaintPatch(BaseModel):
@@ -104,6 +123,7 @@ class Complaint(BaseModel):
     ornek: bool
     history: list[HistoryEntry]
     photos: list[bytes] = Field(default_factory=list, exclude=True, repr=False)
+    cihaz_id: str | None = Field(default=None, exclude=True, repr=False)
 
     @computed_field
     @property
@@ -146,3 +166,85 @@ class DeskCall(CallStatus):
     konum: CallKonum | None
     session_id: str | None
     son_ai_metni: str | None
+
+
+class IettPing(BaseModel):
+    ok: bool
+    ms: int
+
+
+class Durak(BaseModel):
+    kod: str
+    ad: str
+    yon: str
+    mesafe_m: int
+
+
+class Varis(BaseModel):
+    hat: str
+    dakika: int
+    yon: str
+
+
+class Arrivals(BaseModel):
+    durak: str
+    varislar: list[Varis]
+    uyarilar: list[str]
+    cumle: str
+    eksik: bool  # Bazı hatlar sorulamadı ya da yanıt vermedi.
+
+
+class Duyuru(BaseModel):
+    tip: Literal["iptal", "guzergah"]
+    mesaj: str
+
+
+class Alerts(BaseModel):
+    hat: str
+    uyarilar: list[str]
+    duyurular: list[Duyuru]
+
+
+class RouteStop(BaseModel):
+    ad: str = Field(min_length=1)
+    lat: float = Field(ge=-90, le=90)
+    lng: float = Field(ge=-180, le=180)
+    tanitim: str = Field(min_length=1)
+
+
+class RoutePlace(BaseModel):
+    ad: str = Field(min_length=1)
+    lat: float = Field(ge=-90, le=90)
+    lng: float = Field(ge=-180, le=180)
+
+
+class RouteStep(BaseModel):
+    """Engelsiz rotanın bir adımı; lat/lng adımın bittiği nokta."""
+
+    tarif: str = Field(min_length=1)
+    mesafe_m: int = Field(gt=0)
+    notlar: list[str]
+    kaynak: Literal["osm", "elle"]  # "elle": haritada olmayan bilgiyi elle tamamlayan adım
+    lat: float = Field(ge=-90, le=90)
+    lng: float = Field(ge=-180, le=180)
+
+
+class TourRoute(BaseModel):
+    id: str
+    tur: Literal["gezi"]
+    ad: str
+    ozet: str
+    duraklar: list[RouteStop] = Field(min_length=2)
+
+
+class AccessibleRoute(BaseModel):
+    id: str
+    tur: Literal["engelsiz"]
+    ad: str
+    ozet: str
+    uyari: str
+    baslangic: RoutePlace
+    adimlar: list[RouteStep] = Field(min_length=1)
+
+
+Route = Annotated[TourRoute | AccessibleRoute, Field(discriminator="tur")]

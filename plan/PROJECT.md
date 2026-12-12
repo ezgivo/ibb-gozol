@@ -92,7 +92,7 @@ Faz 1'de: Android, gerçek İBB sistemlerine aktarım, kalıcı veritabanı, gö
 ## Varsayımlar
 - V1 Bundle ID `com.ezgialcicek.gozol`.
 - V2 Telefon köşe yarıçapı iPhone 17 Pro Max için ~62 pt kabul edildi; butonlar 12 pt içeride, yarıçap 50 pt (eş merkezli). Diğer iPhone'larda aynı değer kullanılır.
-- V3 Örnek şikayetler uydurmadır ve masada "Örnek" etiketi taşır.
+- V3 Örnek şikayetler uydurmadır. Faz 2 itibarıyla masada "Örnek" etiketi gösterilmez (bkz. Faz 2); docs/DEMO.md uydurma olduklarını söyler.
 - V5 Faz 2 ekran tasarımı: mockup tuvalindeki "F2" panoları.
 - V4 Şikayet onayı gerçek bir İBB sistemine gitmez (mock).
 

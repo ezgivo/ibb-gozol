@@ -36,6 +36,17 @@ WCAG 2.2: metin ≥ 4.5:1 (büyük metin ≥ 3:1), buton kenarı/ikon gibi metin
 | B17 | Sesli Kontrol (Voice Control) | "Yardım iste'ye dokun" de | Buton adıyla çalışır (label = görünen yazı) | |
 | B18 | İzin reddedilmiş (kamera / mikrofon / konum) | İlgili butonu kullan | Türkçe sesli açıklama + "Ayarları aç"; çalışmayan özellik gizli | |
 | B19 | İnternet yok | YARDIM İSTE | Türkçe sesli hata, uygulama çökmez | |
+| B20 | VoiceOver açık | Görme durumun sayfası (ilk açılış ve "Görme durumum") | Her satır "onay kutusu, işaretli/işaretli değil" okunur; çift dokunuş değiştirir; DEVAM ulaşılır | |
+| B21 | Açılış, **Hareketi Azalt** kapalı/açık | Uygulamayı aç | Kapalıyken amblem ekranı + "İBB GözOl açılıyor" bir kez; açıkken atlanır | |
+| B22 | VoiceOver kapalı (doğal ses) | YARDIM İSTE, sonra internet yavaşken tekrar | Yumuşak Türkçe ses; 3 sn'de gelmezse iOS sesi; sessiz anahtarda da duyulur, ardından dinleme çalışır | |
+| B23 | VoiceOver açık | Ana ekranda **KEŞFET**; Keşfet'te 5 giriş | Ad + ipucu okunur, hepsi açılır, Escape geri döner | |
+| B24 | VoiceOver kapalı / açık | Ana ekranda sağa kaydır | Kapalıyken Keşfet açılır; açıkken kaydırma VoiceOver'a kalır | |
+| B25 | VoiceOver açık | İETT Canlı: durak seç, 30 sn bekle, TEKRAR OKU | Durak ve otobüsler okunur; yalnızca değişen duyurulur, konuşma üst üste binmez | |
+| B26 | VoiceOver açık + kapalı | Neredeyim? ve Şikayetlerim | Cevap bir kez, baştan sona okunur (ekran açılırken kesilmez) | |
+| B27 | VoiceOver açık | Rota ekranında ROTAYI DİNLE / YÜRÜYEREK | Odak DURDUR'u okur, ardından uyarı ve ilk durak baştan okunur | |
+| B28 | VoiceOver açık, dışarıda | Yürüyerek modu, bir durağa 25 m yaklaş | Mesafe + saat yönü; varınca anlatım; ekran kilitlenmez | |
+| B29 | **En büyük yazı** | Keşfet, İETT Canlı, rota, Görme durumun | Yazılar kesilmez, liste kayar, alttaki düğmeler erişilir | |
+| B30 | İzin reddi (konum) / internet yok | İETT Canlı, Neredeyim?, rota | Türkçe sesli açıklama, "Ayarları aç" (konum), uygulama çökmez | |
 
 ## C. Masa ekranı (web, adım 05/10)
 | # | Senaryo | Beklenen | Sonuç |
@@ -43,3 +54,4 @@ WCAG 2.2: metin ≥ 4.5:1 (büyük metin ≥ 3:1), buton kenarı/ikon gibi metin
 | C1 | Sadece klavye ile şikayet aç, düzenle, onayla | Odak görünür, her şey erişilir | ✓ Chrome'da yalnız klavye (mock) |
 | C2 | Tarayıcı yakınlaştırma %200 | Düzen kırılmaz, akış alta iner | ✓ 640 px genişlik: yatay taşma yok |
 | C3 | axe / Lighthouse erişilebilirlik | Kritik hata yok, skor ≥ 90 | ✓ axe: 0 kritik/ciddi (Lighthouse skoru ölçülmedi) |
+| C4 | Arama beklerken / beklemezken | Harita seçicisi (Arama / Şikayetler), iğneler | Seçici yalnız arama beklerken görünür; iğnede numara + durum yazısı, Enter ile açılır | ✓ seçici ve iğne yazısı Chrome'da (mock); Enter denenmedi |
