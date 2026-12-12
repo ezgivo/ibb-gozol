@@ -85,7 +85,7 @@ Faz 1'de: Android, gerçek İBB sistemlerine aktarım, kalıcı veritabanı, gö
 - K13 Render'da **yeni** servisler: `gozol-api` (web service, `backend/`) ve `gozol-masa` (static site, `desk-web/`); kurulumu Claude tarayıcıdan yapar, anahtarları Ezgi girer.
 - K15 Git: Faz 2 `faz2` dalında geliştirilir; onaylanan iş PR ile main'e gelir, birleştirme sadece Ezgi "birleştir" deyince (main Render'a deploy olur).
 - K16 İETT verisi İETT'nin anahtarsız SOAP servisinden; Google Maps sadece yedek (G36) — neden: canlı konum ve iptaller sadece İETT'de, Google tarifeye göre ve ücretli.
-- K17 Ses: ElevenLabs, varsayılan ses Gözde Arıkan (aEJD8mYP0nuof1XHShVY); yedekler Zeynep (KAGDtM2gzDrjWlUp2KNe), Ayça D. (5RqXmIU9ikjifeWoXHMG). Starter plan, 40.000 kredi: sabit cümleler önbellekte.
+- K17 Ses: ElevenLabs, varsayılan ses Deniz – Soft, Friendly Narrator (KAGDtM2gzDrjWlUp2KNe, İstanbul aksanı, doğrulanmış ses); yedek Ayça D. (5RqXmIU9ikjifeWoXHMG). Starter plan, 40.000 kredi: sabit cümleler önbellekte.
 - K18 İETT servisleri (12 Aralık'ta Ezgi'nin Mac'inden doğrulandı, anahtar yok, SOAP 1.1, namespace http://tempuri.org/): HatDurakGuzergah.asmx GetDurak_json (durak adı, koordinat, yön, AKILLI/FIZIKI); ibb.asmx DurakDetay_GYY (hattın durak sırası); FiloDurum/SeferGerceklesme.asmx GetHatOtoKonum_json (canlı araç konumu + yakinDurakKodu, saatte 100 istek); UlasimDinamikVeri/Duyurular.asmx GetDuyurular_json (TIP Sefer = iptal, Günlük = güzergâh). Varış süresi servisi yok, konumlardan hesaplanır.
 - K14 Adımları `/next` otomatik ilerletir: her adım kendi modelinde ayrı bir alt ajanla (temiz bağlam) yapılır, step-checker doğrular; sadece Ezgi gereken adımlarda durur.
 
@@ -99,7 +99,7 @@ Faz 1'de: Android, gerçek İBB sistemlerine aktarım, kalıcı veritabanı, gö
 ## Açık sorular
 - S1 Ezgi'nin Mac'i macOS Tahoe 26.2+ / Xcode 26.4+'a yükseltildi mi? Yoksa Batuhan'ın Mac'i kullanılacak.
 - S2 Render (Frankfurt) İETT servisine erişebiliyor mu? Erişemezse telefon doğrudan çağırır (adım 43 test eder).
-- S3 Ses seçimi: Gözde Arıkan varsayıldı; Ezgi başka ses seçebilir (K17).
+- S3 Ses: Deniz varsayıldı; Ayça D. seçilirse sadece ELEVENLABS_VOICE_ID değişir (K17).
 
 ## Raporlama
 Yok; durum sayfası (plan/plan.html) yeterli.

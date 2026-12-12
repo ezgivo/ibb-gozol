@@ -43,7 +43,7 @@ window.STATUS = {
     "Hackathon kuralı: uygulama kodu etkinlikte bu promptlarla yazılır; prova reposundan kod kopyalanmaz.",
     "Mac: Expo SDK 58 için Xcode 26.4+ ve macOS Tahoe 26.2+ gerekli. Yedek: Batuhan'ın Mac'i.",
     "Render İETT servisine erişebiliyor mu? Adım 43 test eder; erişemezse telefon doğrudan çağırır.",
-    "Ses: Gözde Arıkan varsayıldı; Ezgi başka ses seçebilir (PROJECT.md K17)."
+    "Ses: Deniz varsayıldı; Ayça D. seçilirse sadece ELEVENLABS_VOICE_ID değişir (PROJECT.md K17)."
   ],
   metrics: [],
   reports: []
