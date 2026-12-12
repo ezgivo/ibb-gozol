@@ -1,5 +1,5 @@
 // Texts of the İETT Canlı screen (G28). No React Native imports: tested with Node.
-import type { Arrivals, Durak, Varis } from './api.ts';
+import type { Arrivals, Durak, Varis } from '../api.ts';
 
 export const NO_STOP_MESSAGE = '500 metre içinde durak bulamadım.';
 export const NO_BUS_MESSAGE = 'Şu an yaklaşan otobüs görünmüyor.';
