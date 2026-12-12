@@ -27,3 +27,4 @@
 2026-12-12 · 47 · done · sesli rotalar + engelsiz rota; check.sh all PASSED (cihazda denenmedi)
 2026-12-12 · 48 · done · Faz 2 demo hazırlığı; check.sh all PASSED, CI 3.12 hatası düzeltildi
 2026-12-12 · plan · done · Faz 3 yeniden yazıldı (İETT telefondan, hızlı sohbet, İBB Ara anons/titreşim, 8 rota, 5 tur, son kontrol); eski Faz 3 → Faz 4 beklemede
+2026-12-12 · M2 · todo · VoiceOver kapalı denendi: bazı anonslarda eski robotik ses, İETT'ye ulaşılamadı; VoiceOver açık denenmedi

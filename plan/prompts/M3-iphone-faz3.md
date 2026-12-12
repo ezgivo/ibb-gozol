@@ -11,6 +11,7 @@ Model: — · Effort: — · After: 57, M31 · Executor: Ezgi with iPhone + Mac 
 - Engelsiz Rotalar: at the venue the Kayışdağı route is first; Google Maps opens the right start and the right entrance; record whether the single-link waypoint is kept on the iPhone.
 - Betimlemeli Şehir Turları: one tour, Sesli Dinle with pause/repeat/previous/next; Google Maps ile Git.
 - Voice commands of step 57.
+- M2 follow-up: confirm again that the three İETT flows work and that no announcement falls back to the old robotic iOS voice while ElevenLabs is available (VoiceOver off); with VoiceOver on, VoiceOver speaks. Also run the VoiceOver-on demo that M2 skipped. Then mark M2 done with a note, or list what is still open.
 </inputs>
 <limits>No code changes here; failures go to `open` and get a follow-up step.</limits>
 <output>plan/status.js: M3 handoff and every `metrics` row filled (results not seen on the device stay "doğrulanmadı"); one line in plan/LOG.md; a short Turkish summary to Ezgi.</output>
