@@ -1,0 +1,16 @@
+:root {
+  color-scheme: dark;
+  color: #ffffff;
+  background: #000000;
+}
+
+body {
+  margin: 0;
+  font-family: 'Atkinson Hyperlegible Next', system-ui, sans-serif;
+  font-size: 18px;
+  line-height: 1.5;
+}
+
+main {
+  padding: 24px;
+}

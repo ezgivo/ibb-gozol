@@ -1,0 +1,24 @@
+"""GözOl backend."""
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from config import settings
+
+app = FastAPI(title="GözOl API")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origin_list,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+@app.get("/health")
+def health() -> dict[str, bool]:
+    return {
+        "ok": True,
+        "ai_mock": settings.ai_mock,
+        "livekit_mock": settings.livekit_mock,
+        "desk_enabled": settings.desk_enabled,
+    }

@@ -1,0 +1,6 @@
+fastapi
+uvicorn[standard]
+anthropic
+livekit-api
+python-multipart
+pydantic-settings

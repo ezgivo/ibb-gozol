@@ -10,9 +10,9 @@ Tech Istanbul Yapay Zekâ Hackathonu, 12–13 Aralık 2026. Takım: Ezgi Alçiç
 |---|---|---|
 | `plan/` | Spec (`PROJECT.md`), adım promptları (`prompts/`), durum (`status.js`, `plan.html`) | Hazır |
 | `docs/` | Kurulum (`SETUP-EZGI.md`, `MAC-IOS.md`), demo (`DEMO.md`), değerlendirme, ilk plan | Hazır (adım 10'da güncellenir) |
-| `app/` | Expo (React Native) iOS uygulaması | Etkinlikte yazılacak |
-| `backend/` | FastAPI: `/assist`, `/complaints`, `/calls`, `/desk/*` | Etkinlikte yazılacak |
-| `desk-web/` | İBB destek masası ekranı (React + Vite) | Etkinlikte yazılacak |
+| `app/` | Expo (React Native) iOS uygulaması | İskelet hazır |
+| `backend/` | FastAPI: `/assist`, `/complaints`, `/calls`, `/desk/*` | İskelet hazır (`/health`) |
+| `desk-web/` | İBB destek masası ekranı (React + Vite) | İskelet hazır |
 
 ## Nasıl ilerliyoruz
 - Plan: `plan/plan.html` dosyasını tarayıcıda aç (adımlar, kim yapar, sıradaki adım).
