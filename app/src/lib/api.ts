@@ -1,5 +1,6 @@
 // All backend calls go through here. No React Native imports: tested with Node.
 import { API_URL } from './config.ts';
+import type { IettData } from './iett/chat.ts';
 
 const TIMEOUT_MS = 25_000;
 
@@ -63,6 +64,8 @@ export type AssistResponse = {
   model: string;
   sure_ms: number;
   mock: boolean;
+  /** Read from a stop sign by the model; checked against the device index before use. */
+  durak_kodu?: string | null;
 };
 
 function imageForm(image: Blob): FormData {
@@ -93,9 +96,11 @@ export function assistAsk(
   soru: string,
   konum: Konum | null = null,
   profil: readonly string[] = [],
+  iett?: IettData,
 ): Promise<AssistResponse> {
   const form = assistForm(image, konum, profil);
   form.append('soru', soru.slice(0, 1000));
+  if (iett) form.append('iett', JSON.stringify(iett));
   return request(`/assist/${encodeURIComponent(sessionId)}/ask`, { method: 'POST', body: form });
 }
 
@@ -165,7 +170,8 @@ export function callEnd(id: string): Promise<CallStatus> {
 
 export type Durak = { kod: string; ad: string; yon: string; mesafe_m: number };
 
-export type Varis = { hat: string; dakika: number; yon: string };
+/** `yaklasik`: computed from the bus positions, not an official estimate. */
+export type Varis = { hat: string; dakika: number; yon: string; yaklasik?: boolean };
 
 export type Arrivals = {
   durak: string;
@@ -175,14 +181,6 @@ export type Arrivals = {
   cumle: string;
   eksik: boolean;
 };
-
-export function iettNearby(lat: number, lng: number): Promise<Durak[]> {
-  return request(`/iett/nearby?lat=${lat}&lng=${lng}`);
-}
-
-export function iettArrivals(durak: string): Promise<Arrivals> {
-  return request(`/iett/arrivals?durak=${encodeURIComponent(durak)}`);
-}
 
 export type RouteStop = { ad: string; lat: number; lng: number; tanitim: string };
 

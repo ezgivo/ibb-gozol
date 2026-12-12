@@ -1,10 +1,11 @@
 // Pure helpers for what the user says and what goes wrong. Tested with Node.
 import { ApiError, NetworkError, type Oneri } from './api.ts';
+import { IettError } from './iett/soap.ts';
 
 export type Intent = 'complaint' | 'call' | 'explore' | 'where' | 'status' | 'end';
 
 /** Turkish lower case without punctuation; "İBB'yi" becomes "ibbyi". */
-function normalize(text: string): string {
+export function normalize(text: string): string {
   return text
     .replace(/I/g, 'ı')
     .replace(/İ/g, 'i')
@@ -51,7 +52,41 @@ export function localIntent(text: string, oneri: Oneri | null): Intent | null {
   return null;
 }
 
+const BUS = /(^| )(otobüs|durak|durağ|metrobüs)/;
+const ARRIVES = /(^| )(ne zaman|kaçta|kaç dakika(ya|da)?( sonra)?) (gel|geç)/;
+const LETTERED = /^(\d{1,3}[a-zçğıöşü]{1,3}|[a-zçğıİ]{1,3}-?\d{1,3}[a-z]?)$/i;
+
+/**
+ * A question about buses or stops, with the line when one is named; null for everything else.
+ * `question` is what the assistant asked last: "evet" to its bus offer is a bus question too.
+ */
+export function busQuestion(
+  text: string,
+  isLine: (hat: string) => boolean,
+  question = '',
+): { hat: string | null } | null {
+  if (yesNo(text) === 'yes' && BUS.test(normalize(question))) return { hat: null };
+  const said = normalize(text);
+  const arrives = ARRIVES.test(said);
+  const asks = arrives || BUS.test(said);
+  const words = text.split(/[^0-9a-zçğıöşüÇĞİÖŞÜ-]+/i).filter(Boolean);
+  // "500 T" is heard as two words.
+  const codes = words.map((word, i) => {
+    const next = words[i + 1] ?? '';
+    if (asks && /^\d{1,3}$/.test(word) && /^[a-zçğıöşü]$/i.test(next)) return word + next;
+    // A bare number is a line only where it cannot be a clock direction or a count.
+    if (/^\d{1,3}$/.test(word)) return arrives || /^(numara|nolu|no$|hat|otobüs)/i.test(next) ? word : '';
+    return LETTERED.test(word) ? word : '';
+  });
+  const code = (word: string) => word.replace(/i/g, 'İ').toUpperCase();
+  const found = codes.filter(Boolean).map(code);
+  // Without bus words only a real line code with letters counts ("500T?").
+  const hat = found.find(isLine) ?? (asks ? found.find((c) => /\D/.test(c)) : undefined) ?? null;
+  return asks || hat ? { hat } : null;
+}
+
 export function errorMessage(err: unknown): string {
+  if (err instanceof IettError) return err.message;
   if (err instanceof NetworkError) {
     return 'Sunucuya ulaşamadım. İnternet bağlantını kontrol edip tekrar dene.';
   }

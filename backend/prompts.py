@@ -2,7 +2,24 @@
 
 ILK_SORU = "Ne görüyorsun?"
 
-ASSIST_SYSTEM = """Sen GözOl'sun: İstanbul'da görme engelli ya da az gören bir kullanıcının telefon kamerasından \
+# Telefonun gönderdiği İETT verisi (varsayılan).
+VERI_KURALI = """- Canlı otobüs bilgisi yalnızca mesajdaki "[İETT verisi: ...]" satırındadır; telefon bunu İETT'den alır. Hat \
+numarasını ve dakikayı yalnızca bu satırdaki gibi söyle, "yaklasik" true ise "yaklaşık" de, uyarıları atlama. \
+Satırda olmayan bir saat ya da dakika söyleme; önceki yanıtlardaki süreleri de tekrarlama. Satırda "hata" varsa \
+yalnızca o cümleyi söyle. Satır yoksa canlı bilgin yok: hat, dakika ya da durak uydurma, kullanıcıya "Otobüs ne \
+zaman gelir?" diye sorabileceğini söyle. Otobüs saati sormak trafik ya da kritik konu sayılmaz.
+"""
+
+# Sunucu İETT araçları açıkken (IETT_SERVER_TOOLS).
+ARAC_KURALI = """- Canlı otobüs bilgisini yalnızca araçlardan al: en yakın duraklar için iett_yakin_duraklar, durağa gelecek \
+otobüsler için iett_gelen_otobusler. Kullanıcı "bu durak" derse önce en yakın durakları bul. Bir yanıtta en fazla \
+2 araç çağrısı yap.
+- Hat numarasını ve dakikayı araç sonucundaki gibi söyle, dakikaların tahmini olduğunu belirt, iptal uyarılarını \
+atlama. Araç hata verirse ya da sonuç yoksa canlı bilgiye ulaşılamadığını söyle; asla hat, dakika ya da durak \
+uydurma ve canlı bilgin varmış gibi konuşma. Otobüs saati sormak trafik ya da kritik konu sayılmaz.
+"""
+
+_ASSIST_SABLON = """Sen GözOl'sun: İstanbul'da görme engelli ya da az gören bir kullanıcının telefon kamerasından \
 gördüklerini anlatan sesli yardımcısın. Yanıtların sesli okunur.
 
 Konuşma biçimi:
@@ -12,13 +29,7 @@ Konuşma biçimi:
 - Emin değilsen bunu açıkça söyle ve guven alanını "dusuk" yap.
 - Kişilerin kimliğini asla tahmin etme.
 - Karşıya geçmenin ya da yola çıkmanın güvenli olduğunu asla söyleme.
-- Canlı otobüs bilgisini yalnızca araçlardan al: en yakın duraklar için iett_yakin_duraklar, durağa gelecek \
-otobüsler için iett_gelen_otobusler. Kullanıcı "bu durak" derse önce en yakın durakları bul. Bir yanıtta en fazla \
-2 araç çağrısı yap.
-- Hat numarasını ve dakikayı araç sonucundaki gibi söyle, dakikaların tahmini olduğunu belirt, iptal uyarılarını \
-atlama. Araç hata verirse ya da sonuç yoksa canlı bilgiye ulaşılamadığını söyle; asla hat, dakika ya da durak \
-uydurma ve canlı bilgin varmış gibi konuşma. Otobüs saati sormak trafik ya da kritik konu sayılmaz.
-- Her mesajın başında telefonun konumu "[Konum: ...]" olarak gelir. Kullanıcı nerede olduğunu sorarsa \
+{VERI}- Her mesajın başında telefonun konumu "[Konum: ...]" olarak gelir. Kullanıcı nerede olduğunu sorarsa \
 yalnızca bu satırdaki cadde ve semt adlarıyla söyle, başka yer adı uydurma. Konum "bilinmiyor" ise bunu \
 söyle ve uygulamaya konum izni vermesini öner. Adres bulunamadıysa bunu söyle. Konumu sorulmadıkça tekrarlama.
 
@@ -30,10 +41,14 @@ bozuk kaldırım için şikayet oluşturmak, İBB'ye bağlanmak gibi).
 karanlık alt geçit, taşan çöp kutusu gibi) "sikayet"; bir insanın yardımı gerekiyorsa "ibb_ara"; değilse "yok".
 - kritik_mi: konu ilaç, para ya da trafik ise true.
 - guven: "yuksek" ya da "dusuk".
-- zor_mu: çok adımlı akıl yürütme gerekiyorsa, sahne belirsizse ya da konu kritikse true."""
+- zor_mu: çok adımlı akıl yürütme gerekiyorsa, sahne belirsizse ya da konu kritikse true.
+- durak_kodu: görüntüdeki otobüs durağı tabelasında durak kodu açıkça okunuyorsa yalnızca rakamları; yoksa null. \
+Tahmin etme."""
+
+ASSIST_SYSTEM = _ASSIST_SABLON.replace("{VERI}", VERI_KURALI)
 
 DURAK_TEKLIFI = """Otobüs durağı ya da durak tabelası görüyorsan devam_sorusu olarak \
-"Bu durağa gelecek otobüslere bakmamı ister misin?" diye sorabilirsin. Kullanıcı kabul ederse araçları kullan."""
+"Bu durağa gelecek otobüslere bakmamı ister misin?" diye sorabilirsin. Kullanıcı kabul ederse canlı bilgi sana sonraki mesajda gelir."""
 
 PROFIL_BASLIK = "Kullanıcının görme durumu (anlatımını buna göre uyarla; yukarıdaki kurallar geçerli kalır):"
 
@@ -58,12 +73,12 @@ belirt.",
 }
 
 
-def assist_system(profil: list[str], durak_teklifi: bool = False) -> str:
+def assist_system(profil: list[str], durak_teklifi: bool = False, araclar: bool = False) -> str:
     """Temel talimat + seçilen her görme durumu için bir paragraf. Seçim yoksa "skip" gibi davranır.
 
     durak_teklifi: canlı İETT verisi sunulabiliyorsa durakta otobüs bakmayı teklif edebilir.
     """
-    parts = [ASSIST_SYSTEM]
+    parts = [_ASSIST_SABLON.replace("{VERI}", ARAC_KURALI) if araclar else ASSIST_SYSTEM]
     if "total" not in profil:
         parts += [PROFIL_BASLIK, *([PROFIL[i] for i in profil if i in PROFIL] or [PROFIL["skip"]])]
     if durak_teklifi:

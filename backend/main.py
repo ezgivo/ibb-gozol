@@ -42,6 +42,7 @@ from schemas import (
     Durak,
     Durum,
     IettPing,
+    IettVerisi,
     Konum,
     MyComplaint,
     ProfilId,
@@ -203,6 +204,16 @@ def read_profil(raw: str | None) -> list[str]:
     return ["skip"] if "skip" in ids else ids
 
 
+def read_iett(raw: str | None) -> IettVerisi | None:
+    """Telefonun İETT verisi (JSON). Bozuksa yok sayılır: model saat söyleyemez."""
+    if not raw:
+        return None
+    try:
+        return IettVerisi.model_validate_json(raw)
+    except ValueError:
+        return None
+
+
 @app.post("/assist/start", dependencies=[Depends(rate_limit)])
 def assist_start(
     image: UploadFile = File(), konum: str | None = Form(None), profil: str | None = Form(None)
@@ -223,13 +234,15 @@ def assist_ask(
     soru: str = Form(),
     konum: str | None = Form(None),
     profil: str | None = Form(None),
+    iett_json: str | None = Form(None, alias="iett"),
 ) -> AssistResponse:
     session = require_session(session_id)
     soru = soru.strip()
     if not soru or len(soru) > MAX_SORU_CHARS:
         raise HTTPException(400, "Soru boş ya da çok uzun.")
     data, media_type = read_image(image)
-    return assist.answer(session, data, media_type, soru, read_konum(konum), read_profil(profil))
+    veri = read_iett(iett_json)
+    return assist.answer(session, data, media_type, soru, read_konum(konum), read_profil(profil), veri)
 
 
 @app.post("/tts", dependencies=[Depends(tts_rate_limit)])

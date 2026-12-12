@@ -28,6 +28,30 @@ class ModelTurn(BaseModel):
     kritik_mi: bool
     guven: Guven
     zor_mu: bool
+    durak_kodu: str | None = None  # Görüntüdeki durak tabelasından okunan kod.
+
+
+class IettDurak(BaseModel):
+    kod: str = Field(max_length=12)
+    ad: str = Field(max_length=100)
+    yon: str = Field(max_length=100)
+    mesafe_m: int | None = None  # Tabeladan okunan durakta yok.
+
+
+class IettVaris(BaseModel):
+    hat: str = Field(max_length=12)
+    dakika: int = Field(ge=0, le=600)
+    yaklasik: bool = True
+    yon: str = Field(default="", max_length=100)
+
+
+class IettVerisi(BaseModel):
+    """Telefonun İETT'den aldığı veri (G37); sunucu İETT'ye gitmez."""
+
+    durak: IettDurak | None = None
+    varislar: list[IettVaris] = Field(default_factory=list, max_length=10)
+    uyarilar: list[Annotated[str, Field(max_length=300)]] = Field(default_factory=list, max_length=10)
+    hata: str | None = Field(default=None, max_length=200)
 
 
 class AssistResponse(BaseModel):
@@ -40,6 +64,7 @@ class AssistResponse(BaseModel):
     model: str
     sure_ms: int
     mock: bool
+    durak_kodu: str | None = None  # Uygulama durak indeksiyle doğrulamadan kullanmaz.
 
 
 class ComplaintDraft(BaseModel):

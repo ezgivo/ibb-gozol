@@ -21,7 +21,7 @@ Uygulama resmi tahmin kullanmaz: süre, canlı araç konumundan hesaplanır ve h
 
 ## Kullanım koşulu
 İBB Açık Veri Lisansı (https://data.ibb.gov.tr/license): ticari ve ticari olmayan kullanım serbest, kaynak
-gösterilmeli, resmi onay izlenimi verilmemeli, veri "olduğu gibi". Uygulamada atıf metni henüz yok.
+gösterilmeli, resmi onay izlenimi verilmemeli, veri "olduğu gibi". Atıf metni uygulamada İETT Canlı ekranının altında.
 
 ## Resmi tahmin istenirse
 İETT'den (iett@iett.gov.tr) belgelenmiş erişim istenmeli; dışarıya mesaj Ezgi'nin onayıyla gönderilir.

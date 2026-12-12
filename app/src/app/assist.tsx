@@ -10,7 +10,8 @@ import { complaintsAnswer, whereAnswer } from '../lib/answers';
 import { announce, focusFirst, isScreenReaderOn, say, stopSpeaking, useEscapeBack } from '../lib/a11y';
 import { ApiError, assistAsk, assistStart, type AssistResponse, type Konum, type Oneri } from '../lib/api';
 import { discard, takePicture, toUpload } from '../lib/camera';
-import { errorMessage, localIntent, type Intent } from '../lib/intent';
+import { busData, busSentence, iett, lineCode, pickDirection, signStop, type ChatStop, type IettData } from '../lib/iett';
+import { busQuestion, errorMessage, localIntent, yesNo, type Intent } from '../lib/intent';
 import { useListen } from '../lib/listen';
 import { fullPlaceLabel } from '../lib/complaint-text';
 import { readLocation } from '../lib/location';
@@ -48,10 +49,14 @@ const LOCATION_MAX_AGE_MS = 30_000;
 // When a new reading fails, an older one is still sent up to this age; after that: no location.
 const LOCATION_STALE_MS = 120_000;
 
+// A stop code read from a sign is used while the user is likely still at that stop.
+const SIGN_STOP_MS = 120_000;
+
 // Mock mode is announced once per app run.
 let mockAnnounced = false;
 
 type Entry = { from: 'ai' | 'question' | 'user'; text: string };
+type Bus = { hat: string | null; durak?: ChatStop };
 
 export default function Assist() {
   const insets = useSafeAreaInsets();
@@ -76,6 +81,11 @@ export default function Assist() {
   const opened = useRef(false);
   const micTold = useRef(false);
   const locationRef = useRef<{ konum: Konum | null; at: number }>({ konum: null, at: 0 });
+  const signRef = useRef<{ durak: ChatStop; at: number } | null>(null);
+  // "Hangi yön?" waiting for its answer.
+  const directionRef = useRef<{ soru: string; hat: string | null; options: ChatStop[] } | null>(null);
+  // The assistant's last question: "evet" may accept its bus offer.
+  const questionRef = useRef('');
 
   /** The latest location, read again when old. Never throws; readLocation has its own time limits. */
   const currentLocation = async (): Promise<Konum | null> => {
@@ -118,11 +128,20 @@ export default function Assist() {
     onText: (text) => {
       dispatch('heard');
       add({ from: 'user', text });
-      const intent = localIntent(text, oneriRef.current);
+      const waiting = directionRef.current;
+      directionRef.current = null;
+      const chosen = waiting && pickDirection(text, waiting.options);
+      if (waiting && chosen) {
+        turn(`${waiting.soru} (${chosen.yon} yönü)`, { hat: waiting.hat, durak: chosen });
+        return;
+      }
+      const bus = busQuestion(text, iett.hasLine, questionRef.current);
+      // "Evet" to the bus offer must not open the complaint or the call suggested with it.
+      const intent = bus && yesNo(text) === 'yes' ? null : localIntent(text, oneriRef.current);
       // Answered without the AI. Keşfet needs no session; the others wait for the first description.
       if (intent === 'where' || intent === 'status') reply(intent);
       else if (intent && (sessionRef.current || intent === 'explore')) act(intent);
-      else turn(text);
+      else turn(text, bus ? { hat: bus.hat && lineCode(bus.hat) } : undefined);
     },
     onSilence: () => {
       dispatch('heard');
@@ -160,12 +179,22 @@ export default function Assist() {
     dispatch(event);
   };
 
-  /** New photo, then either the first description or the answer to `soru`. */
-  const turn = async (soru?: string) => {
+  /** A sentence made on the phone, without the AI; then the conversation goes on. */
+  const tellLocal = async (id: number, from: Entry['from'], text: string) => {
+    // A later "evet" must not answer the older suggestion.
+    oneriRef.current = null;
+    questionRef.current = '';
+    add({ from, text });
+    if (await speak(id, [text])) await listenNow(id);
+  };
+
+  /** New photo, then either the first description or the answer to `soru`; `bus` adds İETT data. */
+  const turn = async (soru?: string, bus?: Bus) => {
     const id = ++runRef.current;
     dispatch('request');
     let uri: string | undefined;
-    let reply: AssistResponse;
+    let reply: AssistResponse | undefined;
+    let local: { from: Entry['from']; text: string } | null = null;
     try {
       // The location is read while the photo is taken.
       const locating = currentLocation();
@@ -174,10 +203,37 @@ export default function Assist() {
       // Read for every turn: the user may have just changed it.
       const profil = await getProfile();
       if (id !== runRef.current) return;
-      reply =
-        sessionRef.current && soru
-          ? await assistAsk(sessionRef.current, toUpload(uri), soru, konum, profil)
-          : await assistStart(toUpload(uri), konum, profil);
+
+      let data: IettData | undefined;
+      if (bus && soru) {
+        const signed = signRef.current;
+        const known = signed && Date.now() - signed.at < SIGN_STOP_MS ? signed.durak : undefined;
+        const result = await busData(iett, { konum, hat: bus.hat, said: soru, durak: bus.durak ?? known });
+        if (id !== runRef.current) return;
+        if ('ask' in result) {
+          directionRef.current = { soru, hat: bus.hat, options: result.options };
+          local = { from: 'question', text: result.ask };
+        } else {
+          data = result.data;
+          // No description yet, so there is no session to ask in.
+          if (!sessionRef.current) local = { from: 'ai', text: busSentence(data) };
+        }
+      }
+
+      // A local sentence is spoken below, after the photo is deleted.
+      if (!local) {
+        reply =
+          sessionRef.current && soru
+            ? await assistAsk(sessionRef.current, toUpload(uri), soru, konum, profil, data)
+            : await assistStart(toUpload(uri), konum, profil);
+        const sign = signStop(iett, reply.durak_kodu);
+        if (sign) signRef.current = { durak: sign, at: Date.now() };
+        // The sign shows another stop than the nearest one: answer for the stop on the sign.
+        if (soru && bus && sign && sign.kod !== data?.durak?.kod && !reply.kritik_mi) {
+          const result = await busData(iett, { konum, hat: bus.hat, said: soru, durak: sign });
+          if ('data' in result) reply = { ...reply, metin: busSentence(result.data), devam_sorusu: '' };
+        }
+      }
     } catch (error) {
       if (error instanceof TimeoutError) {
         setCameraReady(false);
@@ -194,9 +250,15 @@ export default function Assist() {
       discard(uri);
     }
     if (id !== runRef.current) return;
+    if (local) {
+      await tellLocal(id, local.from, local.text);
+      return;
+    }
+    if (!reply) return;
 
     sessionRef.current = reply.session_id;
     oneriRef.current = reply.oneri;
+    questionRef.current = reply.devam_sorusu;
     const lines = [reply.metin, reply.devam_sorusu].filter(Boolean);
     add({ from: 'ai', text: reply.metin });
     if (reply.devam_sorusu) add({ from: 'question', text: reply.devam_sorusu });
@@ -212,12 +274,9 @@ export default function Assist() {
   const reply = async (intent: 'where' | 'status') => {
     const id = ++runRef.current;
     dispatch('request');
-    // A later "evet" must not answer the older suggestion.
-    oneriRef.current = null;
     const text = intent === 'where' ? (await whereAnswer({ ask: false })).text : await complaintsAnswer();
     if (id !== runRef.current) return;
-    add({ from: 'ai', text });
-    if (await speak(id, [text])) await listenNow(id);
+    await tellLocal(id, 'ai', text);
   };
 
   const openComplaint = () => {

@@ -15,4 +15,6 @@ export const iett = createIettClient({
 export type { Alerts, Arrival, DeviceArrivals } from './client.ts';
 export { IettError, UNREACHABLE, type IettErrorKind } from './soap.ts';
 export type { Stop } from './stops.ts';
+export * from './chat.ts';
+export { lineCode } from './sentence.ts';
 export * from './text.ts';

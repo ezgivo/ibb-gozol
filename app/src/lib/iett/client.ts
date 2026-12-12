@@ -188,6 +188,7 @@ export function createIettClient({ index, store, now = Date.now, ...options }: C
   return {
     nearby: (lat: number, lng: number): Durak[] => nearby(index, lat, lng),
     stop: (kod: string): Stop | undefined => findStop(index, kod),
+    hasLine: (hat: string): boolean => size(lineCode(hat)) > 0,
     arrivals,
     alerts,
   };
