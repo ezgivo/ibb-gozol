@@ -22,9 +22,17 @@ def test_routes_endpoint():
     response = client.get("/routes")
     assert response.status_code == 200
     body = response.json()
-    assert [r["id"] for r in body][:2] == ["sultanahmet", "kadikoy"]
-    assert [d["ad"] for d in body[0]["duraklar"]] == ["Sultanahmet Meydanı", "Ayasofya", "Yerebatan Sarnıcı", "Sultanahmet Camii"]
-    assert [d["ad"] for d in body[1]["duraklar"]] == ["Kadıköy İskele", "Kadıköy Çarşı", "Moda Sahili"]
+    assert [r["id"] for r in body][:5] == ["beyazit", "sultanahmet", "galata", "uskudar", "kadikoy"]
+
+
+def test_five_tours_with_sourced_stops():
+    tours = [r for r in ROUTES if r.tur == "gezi"]
+    assert [r.ad for r in tours] == ["Beyazıt", "Sultanahmet", "Galata", "Üsküdar", "Kadıköy"]
+    for tour in tours:
+        assert 3 <= len(tour.duraklar) <= 5
+        assert metres(tour.bulusma, tour.duraklar[0]) < 300, tour.id
+        for stop in tour.duraklar:
+            assert stop.betimleme and stop.bilgi and stop.kaynak, stop.ad
 
 
 def test_accessible_routes_are_honest():
@@ -56,7 +64,7 @@ def test_points_are_close_together():
 
 def test_spoken_texts_fit_tts():
     for route in ROUTES:
-        texts = [s.tanitim for s in route.duraklar] if route.tur == "gezi" else [route.ozet, *route.notlar]
+        texts = [t for s in route.duraklar for t in (f"{s.ad}. {s.betimleme}", s.bilgi)] if route.tur == "gezi" else [route.ozet, *route.notlar]
         assert all(len(text) <= 500 for text in texts)
 
 

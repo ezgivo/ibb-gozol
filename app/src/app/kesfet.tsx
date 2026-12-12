@@ -23,7 +23,7 @@ const ENTRIES: Entry[] = [
   { title: 'Neredeyim?', subtitle: 'Sokak, mahalle, en yakın durak', variant: 'white', href: '/nerede' },
   { title: 'Şikayetlerim', subtitle: 'Gönderdiğin şikayetlerin durumu', variant: 'white', href: '/sikayetlerim' },
   { title: 'Engelsiz rotalar', subtitle: 'Yakındaki örnek rotalar, Google Maps ile', variant: 'blue', href: '/rotalar?tur=engelsiz' },
-  { title: 'Sesli gezi rotaları', subtitle: 'Sultanahmet ve Kadıköy–Moda', variant: 'blue', href: '/rotalar?tur=gezi' },
+  { title: 'Betimlemeli Şehir Turları', subtitle: 'Beyazıt, Sultanahmet, Galata, Üsküdar, Kadıköy', variant: 'blue', href: '/rotalar?tur=gezi' },
 ];
 
 export default function Kesfet() {

@@ -1,71 +1,38 @@
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
-import * as Location from 'expo-location';
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AccessibleRouteView } from '../../components/AccessibleRouteView';
 import { BigButton } from '../../components/BigButton';
 import { ScreenHeader } from '../../components/ScreenHeader';
-import { focusFirst, say, settleFocus, stopSpeaking, useEscapeBack } from '../../lib/a11y';
+import { announce, focusFirst, prefetchSpeech, say, settleFocus, stopSpeaking, useEscapeBack } from '../../lib/a11y';
 import { routes, type Route } from '../../lib/api';
 import { errorMessage } from '../../lib/intent';
-import { openSettings } from '../../lib/permissions';
-import {
-  ARRIVE_M,
-  routePoints,
-  sighting,
-  sightingText,
-  worthSaying,
-  type Sighting,
-} from '../../lib/routes';
+import { walkToUrl } from '../../lib/maps';
+import { createTourPlayer, type TourState } from '../../lib/tour';
 import type { ViewRef } from '../../lib/view-ref';
 import { BUTTON_RADIUS, colors, fonts, INSET } from '../../theme';
 
-const TICK_MS = 5000;
-const AWAKE_TAG = 'rota';
+const AWAKE_TAG = 'tur';
 const LOADING = 'Rota yükleniyor…';
-const LOCATING = 'Konumun aranıyor…';
-const LOCATION_DENIED = 'Konum izni kapalı. Yürürken yol göstermem için ayarlardan konum iznini aç.';
-const NO_LOCATION = 'Konumunu alamıyorum. Açık alanda bekle, yeniden deniyorum.';
-
-type Mode = 'dur' | 'dinle' | 'yuru';
+const NO_MAPS = 'Google Maps açılamadı.';
+const START: TourState = { phase: 'idle', index: 0 };
 
 export default function Rota() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
   const goBack = useEscapeBack();
   const [route, setRoute] = useState<Route | null>(null);
-  const [mode, setMode] = useState<Mode>('dur');
-  const [index, setIndex] = useState(0);
+  const [state, setState] = useState<TourState>(START);
   const [status, setStatus] = useState<string | null>(LOADING);
-  const [denied, setDenied] = useState(false);
 
   const firstRef = useRef<ViewRef>(null);
-  // Bumped whenever listening or walking starts, stops or jumps; older loops see it and end.
-  const runRef = useRef(0);
-  const timerRef = useRef<ReturnType<typeof setInterval>>(undefined);
-  const headingRef = useRef<{ remove: () => void }>(undefined);
+  const playerRef = useRef<ReturnType<typeof createTourPlayer>>(undefined);
 
-  const points = route?.tur === 'gezi' ? routePoints(route) : [];
-  // Historical tour narration is read at 1.0 (G38).
-  const use = 'tur';
-
-  const halt = useCallback(() => {
-    runRef.current++;
-    clearInterval(timerRef.current);
-    headingRef.current?.remove();
-    headingRef.current = undefined;
-    deactivateKeepAwake(AWAKE_TAG).catch(() => {});
-    stopSpeaking();
-  }, []);
-
-  const stop = () => {
-    halt();
-    setMode('dur');
-    setStatus(null);
-  };
+  const tour = route?.tur === 'gezi' && route.bulusma ? route : null;
+  const { phase, index } = state;
 
   const load = useCallback(async () => {
     setStatus(LOADING);
@@ -84,143 +51,58 @@ export default function Rota() {
     load();
   }, [load]);
 
-  useFocusEffect(
-    useCallback(
-      () => () => {
-        halt();
-        setMode('dur');
-      },
-      [halt],
-    ),
-  );
+  useEffect(() => {
+    if (route?.tur !== 'gezi') return;
+    const player = createTourPlayer(route.duraklar, {
+      say,
+      prefetch: prefetchSpeech,
+      halt: stopSpeaking,
+      settle: settleFocus,
+      onChange: setState,
+    });
+    playerRef.current = player;
+    return player.dispose;
+  }, [route]);
+
+  // Leaving the screen keeps the place in the tour.
+  useFocusEffect(useCallback(() => () => playerRef.current?.pause(), []));
+
+  // A locked screen would end the narration.
+  useEffect(() => {
+    if (phase !== 'playing') return;
+    activateKeepAwakeAsync(AWAKE_TAG).catch(() => {});
+    return () => {
+      deactivateKeepAwake(AWAKE_TAG).catch(() => {});
+    };
+  }, [phase]);
 
   const loaded = route !== null;
   useEffect(() => (loaded ? focusFirst(firstRef) : undefined), [loaded]);
 
-  /** Reads every stop from `from` to the end. */
-  const listen = async (from: number) => {
-    // From a standstill the pressed button is replaced by DURDUR.
-    const swapped = mode === 'dur';
-    halt();
-    const run = runRef.current;
-    setMode('dinle');
-    setStatus(null);
-    if (swapped) {
-      await settleFocus();
-      if (run !== runRef.current) return;
-    }
-    for (let i = from; i < points.length; i++) {
-      setIndex(i);
-      await say(`${points[i].ad}. ${points[i].metin}`, { use });
-      if (run !== runRef.current) return;
-    }
-    setMode('dur');
+  const pause = () => {
+    playerRef.current?.pause();
+    // Ends the VoiceOver announcement in progress; silent without VoiceOver.
+    announce('Durduruldu.', { cut: true });
   };
 
-  /** Guides to the points from `from` on: direction every 5 s, the text of a stop once on arrival. */
-  const walk = async (from: number) => {
-    const swapped = mode === 'dur';
-    halt();
-    const run = runRef.current;
-    const stale = () => run !== runRef.current;
-    let target = from;
-    let heading: number | null = null;
-    let last: (Sighting & { at: number }) | null = null;
-    let locating = false;
-    let speaking = 0;
-    let lost = false;
-
-    const talk = async (text: string, options?: { systemVoice?: boolean }) => {
-      speaking++;
-      await say(text, { use, ...options });
-      speaking--;
-    };
-
-    const tick = async () => {
-      // A new direction never cuts off a text that is being read.
-      if (locating || speaking > 0) return;
-      locating = true;
-      try {
-        const position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
-        if (stale() || speaking > 0) return;
-        lost = false;
-        const here = { lat: position.coords.latitude, lng: position.coords.longitude };
-        const point = points[target];
-        const next = sighting(here, point, heading);
-        if (next.metres <= ARRIVE_M) {
-          setStatus(`${point.ad}: vardın.`);
-          await talk(point.varinca);
-          if (stale()) return;
-          last = null;
-          if (++target >= points.length) {
-            halt();
-            setMode('dur');
-            return;
-          }
-          setIndex(target);
-          return;
-        }
-        const text = sightingText(point.ad, next);
-        setStatus(text);
-        if (worthSaying(last, next, Date.now())) {
-          last = { ...next, at: Date.now() };
-          // The iOS voice: quick, and a new sentence every few seconds costs no voice credit.
-          talk(text, { systemVoice: true });
-        }
-      } catch {
-        if (stale()) return;
-        setStatus(NO_LOCATION);
-        if (!lost) talk(NO_LOCATION);
-        lost = true;
-      } finally {
-        locating = false;
-      }
-    };
-
-    setMode('yuru');
-    setIndex(from);
-    setDenied(false);
-    setStatus(LOCATING);
-    const permission = await Location.requestForegroundPermissionsAsync().catch(() => null);
-    if (stale()) return;
-    if (!permission?.granted) {
-      setMode('dur');
-      setDenied(true);
-      setStatus(LOCATION_DENIED);
-      say(LOCATION_DENIED);
-      return;
-    }
-    activateKeepAwakeAsync(AWAKE_TAG).catch(() => {});
-    try {
-      const subscription = await Location.watchHeadingAsync(({ trueHeading, magHeading }) => {
-        heading = trueHeading >= 0 ? trueHeading : magHeading;
-      });
-      if (stale()) return subscription.remove();
-      headingRef.current = subscription;
-    } catch {
-      // No compass: distance only.
-    }
-    if (swapped) {
-      await settleFocus();
-      if (stale()) return;
-    }
-    timerRef.current = setInterval(tick, TICK_MS);
-    tick();
+  const openMaps = () => {
+    if (!tour) return;
+    playerRef.current?.pause();
+    stopSpeaking();
+    Linking.openURL(walkToUrl(tour.bulusma)).catch(() => say(NO_MAPS));
   };
-
-  const jump = (to: number) => {
-    if (mode === 'dinle') listen(to);
-    else if (mode === 'yuru') walk(to);
-    else {
-      stopSpeaking();
-      setIndex(to);
-      say(`${points[to].ad}. ${points[to].metin}`, { use });
-    }
-  };
-
-  const point = points[index];
 
   if (route?.tur === 'engelsiz' && route.varis) return <AccessibleRouteView route={route} onBack={goBack} />;
+
+  const stops = tour?.duraklar ?? [];
+  const stop = stops[index];
+  const playing = phase === 'playing';
+  const main =
+    phase === 'idle'
+      ? { title: 'SESLİ DİNLE', label: 'Sesli dinle', hint: 'Durakları sırayla okur.' }
+      : playing
+        ? { title: 'DURDUR', label: 'Durdur', hint: 'Okumayı durdurur.' }
+        : { title: 'DEVAM', label: 'Devam', hint: 'Kaldığı yerden okur.' };
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top + 8 }]} onAccessibilityEscape={goBack}>
@@ -245,93 +127,83 @@ export default function Rota() {
           />
         ) : null}
 
-        {denied ? (
-          <BigButton
-            title="AYARLARI AÇ"
-            accessibilityLabel="Ayarları aç"
-            accessibilityHint="iPhone ayarlarında konum iznini açar."
-            variant="white"
-            titleSize={24}
-            radii={{ top: 24, bottom: 24 }}
-            onPress={openSettings}
-          />
-        ) : null}
-
-        {point ? (
+        {stop ? (
           <View accessible style={styles.card}>
             <Text maxFontSizeMultiplier={1.8} style={styles.count}>
-              {index + 1} / {points.length} durak
+              {index + 1} / {stops.length} durak
             </Text>
             <Text maxFontSizeMultiplier={1.6} style={styles.name}>
-              {point.ad}
+              {stop.ad}
             </Text>
             <Text maxFontSizeMultiplier={1.8} style={styles.text}>
-              {point.metin}
+              {stop.betimleme}
+            </Text>
+            <Text maxFontSizeMultiplier={1.8} style={styles.text}>
+              {stop.bilgi}
             </Text>
           </View>
         ) : null}
       </ScrollView>
 
-      {point ? (
+      {stop ? (
         <View style={styles.actions}>
-          <View style={styles.row}>
-            <BigButton
-              title="ÖNCEKİ"
-              accessibilityLabel={"Önceki durak"}
-              accessibilityHint={index > 0 ? `${points[index - 1].ad} okunur.` : 'İlk duraktasın.'}
-              variant="dark"
-              titleSize={22}
-              radii={{ top: 24, bottom: 24 }}
-              onPress={() => jump(Math.max(0, index - 1))}
-              style={styles.half}
-            />
-            <BigButton
-              title="SONRAKİ"
-              accessibilityLabel={"Sonraki durak"}
-              accessibilityHint={index < points.length - 1 ? `${points[index + 1].ad} okunur.` : 'Son duraktasın.'}
-              variant="dark"
-              titleSize={22}
-              radii={{ top: 24, bottom: 24 }}
-              onPress={() => jump(Math.min(points.length - 1, index + 1))}
-              style={styles.half}
-            />
-          </View>
-          {mode === 'dur' ? (
+          {phase !== 'idle' ? (
             <>
+              <View style={styles.row}>
+                <BigButton
+                  title="ÖNCEKİ"
+                  accessibilityLabel="Önceki durak"
+                  accessibilityHint={index > 0 ? `${stops[index - 1].ad} okunur.` : 'İlk duraktasın.'}
+                  variant="dark"
+                  titleSize={22}
+                  radii={{ top: 24, bottom: 24 }}
+                  onPress={() => playerRef.current?.previous()}
+                  style={styles.half}
+                />
+                <BigButton
+                  title="SONRAKİ"
+                  accessibilityLabel="Sonraki durak"
+                  accessibilityHint={index < stops.length - 1 ? `${stops[index + 1].ad} okunur.` : 'Son duraktasın.'}
+                  variant="dark"
+                  titleSize={22}
+                  radii={{ top: 24, bottom: 24 }}
+                  onPress={() => playerRef.current?.next()}
+                  style={styles.half}
+                />
+              </View>
               <BigButton
-                ref={firstRef}
-                title="ROTAYI DİNLE"
-                accessibilityLabel="Rotayı dinle"
-                accessibilityHint={"Bu duraktan sona kadar sırayla okur."}
-                variant="white"
-                titleSize={28}
+                title="TEKRAR DİNLE"
+                accessibilityLabel="Tekrar dinle"
+                accessibilityHint={`${stop.ad} baştan okunur.`}
+                variant="dark"
+                titleSize={22}
                 radii={{ top: 24, bottom: 24 }}
-                onPress={() => listen(index)}
-              />
-              <BigButton
-                title="YÜRÜYEREK"
-                accessibilityLabel="Yürüyerek"
-                accessibilityHint="Konumuna göre mesafeyi ve saat yönünü söyler."
-                variant="yellow"
-                titleSize={34}
-                radii={{ top: 24, bottom: BUTTON_RADIUS }}
-                onPress={() => walk(index)}
-                style={styles.main}
+                onPress={() => playerRef.current?.repeat()}
               />
             </>
-          ) : (
+          ) : null}
+          {!playing ? (
             <BigButton
-              ref={firstRef}
-              title="DURDUR"
-              accessibilityLabel="Durdur"
-              accessibilityHint={mode === 'yuru' ? 'Yol tarifini durdurur.' : 'Okumayı durdurur.'}
+              title="GOOGLE MAPS İLE GİT"
+              accessibilityLabel="Google Maps ile git"
+              accessibilityHint={`Google Maps'te ${tour!.bulusma.ad} için yürüyüş tarifi açar.`}
               variant="yellow"
-              titleSize={34}
-              radii={{ top: 24, bottom: BUTTON_RADIUS }}
-              onPress={stop}
-              style={styles.main}
+              titleSize={26}
+              radii={{ top: 24, bottom: 24 }}
+              onPress={openMaps}
             />
-          )}
+          ) : null}
+          <BigButton
+            ref={firstRef}
+            title={main.title}
+            accessibilityLabel={main.label}
+            accessibilityHint={main.hint}
+            variant={playing ? 'yellow' : 'white'}
+            titleSize={32}
+            radii={{ top: 24, bottom: BUTTON_RADIUS }}
+            onPress={() => (playing ? pause() : playerRef.current?.play())}
+            style={styles.main}
+          />
         </View>
       ) : null}
     </View>

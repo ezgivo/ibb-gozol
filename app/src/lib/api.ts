@@ -183,11 +183,19 @@ export type Arrivals = {
   eksik: boolean;
 };
 
-export type RouteStop = { ad: string; lat: number; lng: number; tanitim: string };
-
 type RoutePlace = { ad: string; lat: number; lng: number };
 
-export type TourRoute = { id: string; ad: string; ozet: string; tur: 'gezi'; duraklar: RouteStop[] };
+/** `kaynak` is for reviewing the texts; it is never shown or read. */
+export type RouteStop = RoutePlace & { betimleme: string; bilgi: string; kaynak: string };
+
+export type TourRoute = {
+  id: string;
+  ad: string;
+  ozet: string;
+  tur: 'gezi';
+  bulusma: RoutePlace;
+  duraklar: RouteStop[];
+};
 
 export type AccessibleRoute = {
   id: string;

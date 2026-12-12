@@ -231,17 +231,19 @@ class Alerts(BaseModel):
     duyurular: list[Duyuru]
 
 
-class RouteStop(BaseModel):
-    ad: str = Field(min_length=1)
-    lat: float = Field(ge=-90, le=90)
-    lng: float = Field(ge=-180, le=180)
-    tanitim: str = Field(min_length=1)
-
-
 class RoutePlace(BaseModel):
     ad: str = Field(min_length=1)
     lat: float = Field(ge=-90, le=90)
     lng: float = Field(ge=-180, le=180)
+
+
+class RouteStop(BaseModel):
+    ad: str = Field(min_length=1)
+    lat: float = Field(ge=-90, le=90)
+    lng: float = Field(ge=-180, le=180)
+    betimleme: str = Field(min_length=1)  # çevre ve yapı
+    bilgi: str = Field(min_length=1)  # kısa tarih bilgisi
+    kaynak: str = Field(min_length=1)  # inceleme için; uygulama göstermez, okumaz
 
 
 class TourRoute(BaseModel):
@@ -249,7 +251,8 @@ class TourRoute(BaseModel):
     tur: Literal["gezi"]
     ad: str
     ozet: str
-    duraklar: list[RouteStop] = Field(min_length=2)
+    bulusma: RoutePlace  # "Google Maps ile Git" hedefi
+    duraklar: list[RouteStop] = Field(min_length=3, max_length=5)
 
 
 class AccessibleRoute(BaseModel):

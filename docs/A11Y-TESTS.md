@@ -43,7 +43,7 @@ WCAG 2.2: metin ≥ 4.5:1 (büyük metin ≥ 3:1), buton kenarı/ikon gibi metin
 | B24 | VoiceOver kapalı / açık | Ana ekranda sağa kaydır | Kapalıyken Keşfet açılır; açıkken kaydırma VoiceOver'a kalır | |
 | B25 | VoiceOver açık | İETT Canlı: durak seç, 30 sn bekle, TEKRAR OKU | Durak ve otobüsler okunur; yalnızca değişen duyurulur, konuşma üst üste binmez | |
 | B26 | VoiceOver açık + kapalı | Neredeyim? ve Şikayetlerim | Cevap bir kez, baştan sona okunur (ekran açılırken kesilmez) | |
-| B27 | VoiceOver açık | Rota ekranında ROTAYI DİNLE / YÜRÜYEREK | Odak DURDUR'u okur, ardından uyarı ve ilk durak baştan okunur | |
+| B27 | VoiceOver açık | Şehir turunda SESLİ DİNLE | Odak DURDUR'u okur, ardından ilk durak baştan okunur | |
 | B28 | VoiceOver açık, dışarıda | Yürüyerek modu, bir durağa 25 m yaklaş | Mesafe + saat yönü; varınca anlatım; ekran kilitlenmez | |
 | B29 | **En büyük yazı** | Keşfet, İETT Canlı, rota, Görme durumun | Yazılar kesilmez, liste kayar, alttaki düğmeler erişilir | |
 | B30 | İzin reddi (konum) / internet yok | İETT Canlı, Neredeyim?, rota | Türkçe sesli açıklama, "Ayarları aç" (konum), uygulama çökmez | |

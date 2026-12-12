@@ -18,6 +18,11 @@ export function walkingUrl(here: LatLng | null, start: LatLng, end: LatLng): str
   return `${url}&waypoints=${point(start)}`;
 }
 
+/** Walking from the current location to one place: a tour's meeting point. */
+export function walkToUrl(place: LatLng): string {
+  return directions(place, 'walking');
+}
+
 /** By public transport to the route start. */
 export function transitUrl(start: LatLng): string {
   return directions(start, 'transit');
