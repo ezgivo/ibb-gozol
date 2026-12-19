@@ -42,7 +42,7 @@ Plan adımı 01: Claude tarayıcıdan kurar, anahtarları sen yazarsın. Elle ya
 1. https://render.com → GitHub ile giriş → Render'a `ezgivo/ibb-gozol` reposuna erişim izni ver.
 2. **New → Blueprint** → repoyu seç (Render `main` dalını deploy eder) → `render.yaml` okunur, iki servis gelir: `gozol-api` ve `gozol-masa`. Sadece ücretsiz plan; provadan kalan servislere dokunma.
 3. `gozol-api` için değerleri gir: `ANTHROPIC_API_KEY`, `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`, `DESK_PIN` (en az 4 hane; boşsa masa kapalıdır).
-4. Deploy bitince backend adresini kopyala (ör. `https://gozol-api.onrender.com`) ve tarayıcıda `/health` aç: `{"ok":true,"ai_mock":false,"livekit_mock":false,"desk_enabled":true}` görmelisin.
+4. Deploy bitince backend adresini kopyala (ör. `https://<servis-adı>.onrender.com`) ve tarayıcıda `/health` aç: `{"ok":true,"ai_mock":false,"livekit_mock":false,"desk_enabled":true}` görmelisin.
 5. `gozol-masa` için `VITE_API_URL` = backend adresi → **Manual Deploy**. Masa adresini aç, PIN ile gir.
 6. `gozol-api`'de `CORS_ORIGINS` değerini masa adresine daralt.
 
