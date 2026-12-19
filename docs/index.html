@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GözOl · Görme engelliler için sesli yardım asistanı (prototip)</title>
+  <meta name="description" content="GözOl: görme engelli ve az gören İstanbullular için sesli, kamera tabanlı yardım asistanı. Gönüllü bir proje; prototip aşamasında, genel kullanıma açık değil.">
+  <style>
+    :root { --navy: #1F4489; --yellow: #FFD60A; --ink: #0B1730; --paper: #FFFFFF; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "Atkinson Hyperlegible Next", "Atkinson Hyperlegible", system-ui, -apple-system, sans-serif; font-size: 1.15rem; line-height: 1.6; color: var(--ink); background: var(--paper); }
+    a { color: var(--navy); text-underline-offset: 3px; }
+    a:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; background: var(--ink); color: var(--paper); }
+    .skip { position: absolute; left: -999px; }
+    .skip:focus { left: 1rem; top: 1rem; padding: .5rem 1rem; background: var(--yellow); color: var(--ink); z-index: 1; }
+    header { background: var(--navy); color: var(--paper); padding: 3rem 1.25rem 2.5rem; }
+    header .wrap { display: flex; gap: 1.5rem; align-items: center; flex-wrap: wrap; }
+    header h1 { margin: 0; font-size: 2.6rem; line-height: 1.1; }
+    header p { margin: .5rem 0 0; font-size: 1.3rem; max-width: 36rem; }
+    .eye { width: 96px; height: 96px; flex: none; }
+    .wrap { max-width: 52rem; margin: 0 auto; }
+    main { padding: 0 1.25rem 3rem; }
+    .notice { border-left: 8px solid var(--yellow); background: #FFF8D6; padding: 1rem 1.25rem; margin: 2rem 0; }
+    .notice p { margin: .25rem 0; }
+    h2 { color: var(--navy); font-size: 1.7rem; margin-top: 2.5rem; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 1rem; padding: 0; list-style: none; }
+    .cards li { border: 2px solid var(--navy); border-radius: 12px; padding: 1rem 1.25rem; }
+    .cards strong { display: block; font-size: 1.2rem; color: var(--navy); }
+    footer { background: var(--ink); color: var(--paper); padding: 2rem 1.25rem; font-size: 1rem; }
+    footer a { color: var(--yellow); }
+    @media (prefers-color-scheme: dark) {
+      body { background: var(--ink); color: #F2F4F8; }
+      a, h2, .cards strong { color: var(--yellow); }
+      .cards li { border-color: var(--yellow); }
+      .notice { background: #1E2A44; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#icerik">İçeriğe geç</a>
+  <header>
+    <div class="wrap">
+      <svg class="eye" viewBox="0 0 100 100" aria-hidden="true">
+        <rect width="100" height="100" rx="22" fill="#FFD60A"/>
+        <path d="M12 50 Q50 14 88 50 Q50 86 12 50 Z" fill="#1F4489"/>
+        <circle cx="50" cy="50" r="15" fill="#FFD60A"/>
+        <circle cx="50" cy="50" r="7" fill="#1F4489"/>
+      </svg>
+      <div>
+        <h1>GözOl</h1>
+        <p>Görme engelli ve az gören İstanbullular için sesli, kamera tabanlı yardım asistanı.</p>
+      </div>
+    </div>
+  </header>
+
+  <main id="icerik" class="wrap">
+    <section class="notice" aria-labelledby="uyari">
+      <h2 id="uyari" style="margin-top:0">Önemli</h2>
+      <p><strong>GözOl bir prototiptir; genel kullanıma açık değildir.</strong> Uygulama mağazalarında yoktur. Yapay zekâ yanılabilir: güvenlik açısından kritik hiçbir konuda GözOl'a güvenmeyin.</p>
+      <p><strong>GözOl resmi bir İBB ürünü değildir</strong> ve İstanbul Büyükşehir Belediyesi tarafından onaylanmamıştır. İBB'ye sunulmak üzere bir proje önerisi hazırlanmaktadır.</p>
+    </section>
+
+    <h2>Ne yapar?</h2>
+    <ul class="cards">
+      <li><strong>Gördüğünü anlatır</strong>Kameraya bakar; tabelayı, yazıyı, durağı, önündeki engeli Türkçe ve sesli anlatır.</li>
+      <li><strong>Sohbet eder</strong>"Otobüs kaç numara?" gibi sesli sorularla konuşma sürer; yakındaki İETT duraklarını söyler.</li>
+      <li><strong>Sorun bildirir</strong>Kaldırım engeli gibi sorunlar için kısa bir özet hazırlar; onaylanırsa fotoğraf ve konumla destek masasına iletir.</li>
+      <li><strong>İnsana bağlar</strong>Bir görevliye görüntülü bağlanır; görevli kamerayı görür, konumu haritada izler.</li>
+    </ul>
+    <p>Baştan sona VoiceOver ile kullanılacak biçimde tasarlandı: büyük butonlar, yüksek kontrast, Türkçe sesli yönlendirmeler.</p>
+
+    <h2>Hikâyesi</h2>
+    <p>GözOl, Tech Istanbul Yapay Zekâ Hackathonu'nda (Aralık 2026) doğdu. Bugün <strong>gönüllülerin yürüttüğü, kâr amacı gütmeyen</strong> bir proje. Şu anda İstanbul Büyükşehir Belediyesi'ne sunulmak üzere bir proje önerisi yazılıyor; hedef, görme engelli dernekleri ve kullanıcılarla birlikte güvenli bir pilot çalışma yapmak.</p>
+
+    <h2>Neyle yapıldı?</h2>
+    <ul>
+      <li><a href="https://www.anthropic.com/claude">Claude</a> (Anthropic): görüntüyü anlatma ve sohbet</li>
+      <li><a href="https://elevenlabs.io">ElevenLabs</a>: doğal Türkçe ses</li>
+      <li><a href="https://fal.ai">fal</a>: tanıtım ve tasarım görselleri</li>
+      <li>LiveKit, Expo / React Native, FastAPI</li>
+    </ul>
+
+    <h2>İletişim</h2>
+    <p>Kurum, belediye birimi ya da dernek olarak pilot çalışmaya katılmak veya geri bildirim vermek isterseniz <a href="https://github.com/ezgivo/ibb-gozol/issues">GitHub üzerinden bize yazın</a>.</p>
+
+    <h2 lang="en">In English</h2>
+    <p lang="en">GözOl is a voice-first iPhone prototype that describes the camera view in Turkish for blind and low-vision people, and connects them to a human helper over video. It started at a hackathon and is now a volunteer-driven, non-profit project; a proposal to Istanbul Metropolitan Municipality (İBB) is being prepared. It is <strong>not an official İBB product</strong>, <strong>not available for general use</strong>, and must not be relied on for safety. Built with Claude (Anthropic), ElevenLabs and fal.</p>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <p>© 2026 GözOl gönüllüleri. Tüm hakları saklıdır. · <a href="https://github.com/ezgivo/ibb-gozol">Kaynak kod</a></p>
+    </div>
+  </footer>
+</body>
+</html>

@@ -27,13 +27,13 @@ function Intro() {
   return (
     <View style={styles.intro} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       <Image
-        source={require('../../assets/splash-amblem.png')}
-        style={{ width: size, height: size * (705 / 520) }}
+        source={require('../../assets/icon.png')}
+        style={{ width: size, height: size }}
         resizeMode="contain"
         accessibilityIgnoresInvertColors
       />
       <Text maxFontSizeMultiplier={1.6} style={styles.title}>
-        İBB GözOl
+        GözOl
       </Text>
     </View>
   );
@@ -62,7 +62,7 @@ export default function RootLayout() {
   // The screens mount after the intro, so their own speech and focus do not cut it off.
   useEffect(() => {
     if (!ready || !intro) return;
-    announce('İBB GözOl açılıyor');
+    announce('GözOl açılıyor');
     const timer = setTimeout(() => setIntro(false), INTRO_MS);
     return () => clearTimeout(timer);
   }, [ready, intro]);

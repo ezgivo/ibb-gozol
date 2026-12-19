@@ -7,8 +7,8 @@ import CallPanel from './CallPanel.tsx'
 import ComplaintDetail from './ComplaintDetail.tsx'
 import ComplaintList from './ComplaintList.tsx'
 
-const TITLE = 'İBB Destek Masası'
-const PAGE_TITLE = 'İBB GözOl · Destek Masası'
+const TITLE = 'Destek Masası'
+const PAGE_TITLE = 'GözOl · Destek Masası (prototip)'
 
 function Login({ notice, onLogin }: { notice: string; onLogin: () => void }) {
   const [value, setValue] = useState('')
@@ -113,7 +113,7 @@ function Desk({ onLogout }: { onLogout: (notice?: string) => void }) {
   return (
     <>
       <header className="top">
-        <h1><img className="logo" src="/amblem-navy.png" alt="İBB" />{TITLE} · GözOl</h1>
+        <h1>{TITLE} · GözOl</h1>
         <div className="row">
           <span className={online ? 'online' : 'offline'} role="status">
             ● {online ? 'Çevrimiçi' : 'Bağlantı yok'}

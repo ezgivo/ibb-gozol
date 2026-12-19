@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "İBB GözOl",
+    "name": "GözOl",
     "slug": "gozol",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -41,7 +41,7 @@
         "expo-splash-screen",
         {
           "backgroundColor": "#1F4489",
-          "image": "./assets/splash-amblem.png",
+          "image": "./assets/icon.png",
           "resizeMode": "contain",
           "imageWidth": 216
         }
