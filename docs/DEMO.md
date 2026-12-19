@@ -1,7 +1,7 @@
 # Demo senaryosu (Faz 2, en fazla 4 dk) ve hazırlık
 
 ## Bir kez (demodan önce)
-- faz2 `main`'e birleştirilmiş olmalı (Render yalnızca `main`'den yayınlar). Sonra `https://gozol-api.onrender.com/iett/ping` → `ok:true`.
+- faz2 `main`'e birleştirilmiş olmalı (Render yalnızca `main`'den yayınlar). Sonra `<backend-adresi>/iett/ping` → `ok:true`.
 - Render `gozol-api`'de `ELEVENLABS_API_KEY` girili (yoksa iOS sesi konuşur).
 - iPhone: `npx expo prebuild --clean -p ios` + Release kurulumu. Görme durumu sayfasını göstermek için uygulamayı silip yeniden kur (ya da YARDIM İSTE ekranındaki **Görme durumum**).
 - Salonun 500 m içindeki durakları ve oradan geçen bir hattı KEŞFET › İETT Canlı'dan bul; aşağıdaki "500T" yerine o hattı sor.
