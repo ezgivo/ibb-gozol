@@ -71,6 +71,15 @@ export function createTourPlayer(stops: RouteStop[], deps: TourDeps) {
     set('idle');
   }
 
+  /** Chooses a stop and says its name; reading starts only with "Sesli Dinle". */
+  function select(next: number): void {
+    halt();
+    index = next;
+    part = 0;
+    set('idle');
+    deps.say(stops[index].ad, { use: USE, cut: true });
+  }
+
   return {
     /** "Sesli Dinle", or "Devam" after "Durdur". */
     play: () => read(index, part),
@@ -80,8 +89,8 @@ export function createTourPlayer(stops: RouteStop[], deps: TourDeps) {
       set('paused');
     },
     repeat: () => read(index, 0),
-    previous: () => read(Math.max(0, index - 1), 0),
-    next: () => read(Math.min(parts.length - 1, index + 1), 0),
+    previous: () => select(Math.max(0, index - 1)),
+    next: () => select(Math.min(parts.length - 1, index + 1)),
     /** The screen is gone. */
     dispose: halt,
   };

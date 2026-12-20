@@ -65,7 +65,7 @@ export default function Onboarding() {
 
   return (
     <View
-      style={[styles.screen, { paddingTop: insets.top + 16 }]}
+      style={[styles.screen, { paddingTop: insets.top + 16, paddingBottom: Math.max(insets.bottom, INSET) }]}
       onAccessibilityEscape={goBack}
     >
       <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>

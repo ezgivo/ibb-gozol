@@ -269,7 +269,7 @@ export default function Complaint() {
         ) : null}
       </ScrollView>
 
-      <View style={styles.buttons}>
+      <View style={[styles.buttons, { paddingBottom: Math.max(insets.bottom, INSET) }]}>
         {phase === 'ready' ? (
           <BigButton
             title="GÖNDER"

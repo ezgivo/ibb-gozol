@@ -75,30 +75,44 @@ test('Durdur ve Devam kaldığı parçadan sürer', async () => {
   assert.equal(last().text, first[1]);
 });
 
-test('Tekrar dinle, Sonraki ve Önceki duraklar arasında gezer', async () => {
-  const { controls, last, finish, state } = player();
-  const press = async (button: () => unknown, text: string, index: number) => {
+test('Sonraki ve Önceki yalnız durağı seçip adını söyler; anlatım Sesli Dinle ile başlar', async () => {
+  const { controls, said, last, finish, state } = player();
+  const select = async (button: () => unknown, index: number) => {
     button();
     await tick();
-    assert.equal(last().text, text);
-    assert.deepEqual(state(), { phase: 'playing', index });
+    assert.equal(last().text, stops[index].ad);
+    assert.deepEqual(state(), { phase: 'idle', index });
+    const count = said.length;
+    await finish();
+    assert.equal(said.length, count, 'ad söylendikten sonra anlatım başlamaz');
   };
-  await press(controls.play, first[0], 0);
+  await select(controls.previous, 0);
+  await select(controls.next, 1);
+  await select(controls.next, 2);
+  await select(controls.next, 2);
+  await select(controls.previous, 1);
+  controls.play();
+  await tick();
+  assert.equal(last().text, second[0]);
   await finish();
-  await press(controls.repeat, first[0], 0);
-  await press(controls.next, second[0], 1);
-  await press(controls.next, third[0], 2);
-  await press(controls.next, third[0], 2);
-  await press(controls.previous, second[0], 1);
-  await press(controls.previous, first[0], 0);
-  await press(controls.previous, first[0], 0);
+  controls.repeat();
+  await tick();
+  assert.equal(last().text, second[0]);
+  // Choosing while it reads stops the reading.
+  await select(controls.next, 2);
+  controls.play();
+  await tick();
+  assert.equal(last().text, third[0]);
 });
 
-test('Google Maps buluşma noktasına yürüyüş tarifi açar', () => {
-  const url = new URL(walkToUrl(tours[0].bulusma));
-  assert.equal(url.searchParams.get('travelmode'), 'walking');
-  assert.equal(url.searchParams.get('destination'), '41.010226,28.964231');
-  assert.equal(url.searchParams.get('origin'), null);
+test('Google Maps seçili durağa yürüyüş tarifi açar', () => {
+  for (const stop of stops) {
+    const url = new URL(walkToUrl(stop));
+    assert.equal(url.searchParams.get('travelmode'), 'walking');
+    assert.equal(url.searchParams.get('destination'), `${stop.lat},${stop.lng}`);
+    assert.equal(url.searchParams.get('origin'), null);
+  }
+  assert.match(read('../src/app/rota/[id].tsx'), /walkToUrl\(tour\.duraklar\[index\]\)/);
 });
 
 test('turlarda konum, pusula ve yön tarifi yok', () => {

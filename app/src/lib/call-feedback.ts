@@ -14,7 +14,8 @@ export function step(state: FeedbackState, event: CallEvent): [FeedbackState, Ef
   if (state.ended) return [state, []];
   switch (event) {
     case 'waiting':
-      return [{ ...state, waited: true }, state.waited ? [] : ['announce']];
+      // Staff who were there first leave nothing to announce.
+      return [{ ...state, waited: true }, state.waited || state.joined ? [] : ['announce']];
     case 'joined':
       return [{ ...state, joined: true }, state.joined ? [] : ['quiet', 'joinHaptic']];
     case 'reconnecting':

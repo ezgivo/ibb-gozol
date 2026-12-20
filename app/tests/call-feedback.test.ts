@@ -96,3 +96,11 @@ test('yeniden bağlanma bildirimi bir kez söylenir ve bağlantı dönünce kesi
   send('reconnected');
   assert.deepEqual(log, ['haptic:join', `say:${RECONNECTING}`, 'stop']);
 });
+
+test('görevli ses hazır olmadan bağlanırsa anons hiç çalmaz', async () => {
+  const { log, send } = fake();
+  send('joined');
+  send('waiting');
+  await tick();
+  assert.deepEqual(log, ['haptic:join']);
+});

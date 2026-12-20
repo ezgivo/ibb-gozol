@@ -55,7 +55,7 @@ export default function Nerede() {
   useEffect(() => focusFirst(againRef), []);
 
   return (
-    <View style={[styles.screen, { paddingTop: insets.top + 8 }]} onAccessibilityEscape={goBack}>
+    <View style={[styles.screen, { paddingTop: insets.top + 8, paddingBottom: Math.max(insets.bottom, INSET) }]} onAccessibilityEscape={goBack}>
       <ScreenHeader title="Neredeyim?" backHint="Keşfet ekranına döner." onBack={goBack} />
 
       <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
@@ -95,7 +95,6 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.background,
     paddingHorizontal: INSET,
-    paddingBottom: INSET,
     gap: INSET,
   },
   scroll: { flex: 1 },

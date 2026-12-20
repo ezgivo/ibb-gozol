@@ -3,6 +3,7 @@ import {
   isTrackReference,
   LiveKitRoom,
   useConnectionState,
+  useLocalParticipant,
   useRemoteParticipants,
   useTracks,
   VideoTrack,
@@ -69,13 +70,16 @@ const clock = (seconds: number) =>
   [Math.floor(seconds / 60), seconds % 60].map((n) => String(n).padStart(2, '0')).join(':');
 
 type StageProps = {
+  withMic: boolean;
+  /** The room's audio is set up: playback is not cut off by it any more. */
+  onAudioReady: () => void;
   onStaffJoined: () => void;
   onStaffLeft: () => void;
   onReconnecting: (reconnecting: boolean) => void;
 };
 
 /** Own camera full screen; reports the staff member joining and leaving, and a lost connection. */
-function Stage({ onStaffJoined, onStaffLeft, onReconnecting }: StageProps) {
+function Stage({ withMic, onAudioReady, onStaffJoined, onStaffLeft, onReconnecting }: StageProps) {
   const tracks = useTracks([Track.Source.Camera]);
   const own = tracks.filter(isTrackReference).find((track) => track.participant.isLocal);
   const remotes = useRemoteParticipants().length;
@@ -83,6 +87,13 @@ function Stage({ onStaffJoined, onStaffLeft, onReconnecting }: StageProps) {
   const reconnecting =
     connection === ConnectionState.Reconnecting || connection === ConnectionState.SignalReconnecting;
   const joined = useRef(false);
+  const { microphoneTrack } = useLocalParticipant();
+  // Publishing the microphone switches iOS to the call's audio session.
+  const audioReady = connection === ConnectionState.Connected && (!withMic || !!microphoneTrack);
+
+  useEffect(() => {
+    if (audioReady) onAudioReady();
+  }, [audioReady]);
 
   useEffect(() => {
     if (remotes > 0) {
@@ -115,6 +126,7 @@ export default function Call() {
   const closed = useRef(false);
   const asking = useRef(false);
   const feedback = useRef<ReturnType<typeof createCallFeedback>>(null);
+  const warnings = useRef('');
 
   /** Ends the call on the server and stops the audio session, only once. */
   const release = (): boolean => {
@@ -174,11 +186,10 @@ export default function Call() {
       }
       setShared(konum !== null);
       setJoin({ ...created, audio: microphone === 'granted' });
+      warnings.current = [microphone === 'granted' ? '' : MIC_DENIED, konum ? '' : NO_LOCATION]
+        .filter(Boolean)
+        .join(' ');
       setPhase('waiting');
-      feedback.current?.(
-        'waiting',
-        [microphone === 'granted' ? '' : MIC_DENIED, konum ? '' : NO_LOCATION].filter(Boolean).join(' '),
-      );
     } catch (error) {
       if (!closed.current) block(callId.current ? FAILED : errorMessage(error));
     }
@@ -235,6 +246,8 @@ export default function Call() {
     onError: () => latest.current.finish(FAILED),
     onDisconnected: () => latest.current.finish(LOST),
     onStaffLeft: () => latest.current.finish(STAFF_LEFT),
+    // Said once: repeats are ignored.
+    onAudioReady: () => feedback.current?.('waiting', warnings.current),
     onStaffJoined: () => {
       if (closed.current) return;
       feedback.current?.('joined');
@@ -324,6 +337,8 @@ export default function Call() {
             onDisconnected={room.onDisconnected}
           >
             <Stage
+              withMic={join.audio}
+              onAudioReady={room.onAudioReady}
               onStaffJoined={room.onStaffJoined}
               onStaffLeft={room.onStaffLeft}
               onReconnecting={room.onReconnecting}
@@ -361,7 +376,7 @@ export default function Call() {
         )}
       </ScrollView>
 
-      <View style={styles.buttons}>
+      <View style={[styles.buttons, { paddingBottom: Math.max(insets.bottom, INSET) }]}>
         {cameraDenied ? (
           <BigButton
             title="AYARLARI AÇ"

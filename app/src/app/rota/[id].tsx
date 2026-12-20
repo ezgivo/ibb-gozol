@@ -89,7 +89,7 @@ export default function Rota() {
     if (!tour) return;
     playerRef.current?.pause();
     stopSpeaking();
-    Linking.openURL(walkToUrl(tour.bulusma)).catch(() => say(NO_MAPS));
+    Linking.openURL(walkToUrl(tour.duraklar[index])).catch(() => say(NO_MAPS));
   };
 
   if (route?.tur === 'engelsiz' && route.varis) return <AccessibleRouteView route={route} onBack={goBack} />;
@@ -99,7 +99,7 @@ export default function Rota() {
   const playing = phase === 'playing';
   const main =
     phase === 'idle'
-      ? { title: 'SESLİ DİNLE', label: 'Sesli dinle', hint: 'Durakları sırayla okur.' }
+      ? { title: 'SESLİ DİNLE', label: 'Sesli dinle', hint: 'Seçili duraktan başlayarak okur.' }
       : playing
         ? { title: 'DURDUR', label: 'Durdur', hint: 'Okumayı durdurur.' }
         : { title: 'DEVAM', label: 'Devam', hint: 'Kaldığı yerden okur.' };
@@ -108,7 +108,10 @@ export default function Rota() {
     <View style={[styles.screen, { paddingTop: insets.top + 8 }]} onAccessibilityEscape={goBack}>
       <ScreenHeader title={route?.ad ?? 'Rota'} backHint="Rota listesine döner." onBack={goBack} />
 
-      <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={[styles.content, { paddingBottom: Math.max(insets.bottom, INSET) }]}
+      >
         {status ? (
           <Text maxFontSizeMultiplier={1.8} style={styles.status}>
             {status}
@@ -143,34 +146,32 @@ export default function Rota() {
             </Text>
           </View>
         ) : null}
-      </ScrollView>
 
-      {stop ? (
-        <View style={styles.actions}>
-          {phase !== 'idle' ? (
-            <>
-              <View style={styles.row}>
-                <BigButton
-                  title="ÖNCEKİ"
-                  accessibilityLabel="Önceki durak"
-                  accessibilityHint={index > 0 ? `${stops[index - 1].ad} okunur.` : 'İlk duraktasın.'}
-                  variant="dark"
-                  titleSize={22}
-                  radii={{ top: 24, bottom: 24 }}
-                  onPress={() => playerRef.current?.previous()}
-                  style={styles.half}
-                />
-                <BigButton
-                  title="SONRAKİ"
-                  accessibilityLabel="Sonraki durak"
-                  accessibilityHint={index < stops.length - 1 ? `${stops[index + 1].ad} okunur.` : 'Son duraktasın.'}
-                  variant="dark"
-                  titleSize={22}
-                  radii={{ top: 24, bottom: 24 }}
-                  onPress={() => playerRef.current?.next()}
-                  style={styles.half}
-                />
-              </View>
+        {stop ? (
+          <View style={styles.actions}>
+            <View style={styles.row}>
+              <BigButton
+                title="ÖNCEKİ"
+                accessibilityLabel="Önceki durak"
+                accessibilityHint={index > 0 ? `${stops[index - 1].ad} seçilir.` : 'İlk duraktasın.'}
+                variant="dark"
+                titleSize={22}
+                radii={{ top: 24, bottom: 24 }}
+                onPress={() => playerRef.current?.previous()}
+                style={styles.half}
+              />
+              <BigButton
+                title="SONRAKİ"
+                accessibilityLabel="Sonraki durak"
+                accessibilityHint={index < stops.length - 1 ? `${stops[index + 1].ad} seçilir.` : 'Son duraktasın.'}
+                variant="dark"
+                titleSize={22}
+                radii={{ top: 24, bottom: 24 }}
+                onPress={() => playerRef.current?.next()}
+                style={styles.half}
+              />
+            </View>
+            {phase !== 'idle' ? (
               <BigButton
                 title="TEKRAR DİNLE"
                 accessibilityLabel="Tekrar dinle"
@@ -180,32 +181,32 @@ export default function Rota() {
                 radii={{ top: 24, bottom: 24 }}
                 onPress={() => playerRef.current?.repeat()}
               />
-            </>
-          ) : null}
-          {!playing ? (
+            ) : null}
+            {!playing ? (
+              <BigButton
+                title="GOOGLE MAPS İLE GİT"
+                accessibilityLabel="Google Maps ile git"
+                accessibilityHint={`Google Maps'te ${stop.ad} için yürüyüş tarifi açar.`}
+                variant="yellow"
+                titleSize={26}
+                radii={{ top: 24, bottom: 24 }}
+                onPress={openMaps}
+              />
+            ) : null}
             <BigButton
-              title="GOOGLE MAPS İLE GİT"
-              accessibilityLabel="Google Maps ile git"
-              accessibilityHint={`Google Maps'te ${tour!.bulusma.ad} için yürüyüş tarifi açar.`}
-              variant="yellow"
-              titleSize={26}
-              radii={{ top: 24, bottom: 24 }}
-              onPress={openMaps}
+              ref={firstRef}
+              title={main.title}
+              accessibilityLabel={main.label}
+              accessibilityHint={main.hint}
+              variant={playing ? 'yellow' : 'white'}
+              titleSize={32}
+              radii={{ top: 24, bottom: BUTTON_RADIUS }}
+              onPress={() => (playing ? pause() : playerRef.current?.play())}
+              style={styles.main}
             />
-          ) : null}
-          <BigButton
-            ref={firstRef}
-            title={main.title}
-            accessibilityLabel={main.label}
-            accessibilityHint={main.hint}
-            variant={playing ? 'yellow' : 'white'}
-            titleSize={32}
-            radii={{ top: 24, bottom: BUTTON_RADIUS }}
-            onPress={() => (playing ? pause() : playerRef.current?.play())}
-            style={styles.main}
-          />
-        </View>
-      ) : null}
+          </View>
+        ) : null}
+      </ScrollView>
     </View>
   );
 }
@@ -215,11 +216,10 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.background,
     paddingHorizontal: INSET,
-    paddingBottom: INSET,
     gap: INSET,
   },
   scroll: { flex: 1 },
-  content: { gap: INSET },
+  content: { flexGrow: 1, gap: INSET },
   status: {
     color: colors.black,
     backgroundColor: colors.yellow,
@@ -233,7 +233,7 @@ const styles = StyleSheet.create({
   count: { color: colors.textMuted, fontFamily: fonts.semiBold, fontSize: 18 },
   name: { color: colors.white, fontFamily: fonts.extraBold, fontSize: 28 },
   text: { color: colors.white, fontFamily: fonts.regular, fontSize: 21 },
-  actions: { gap: INSET },
+  actions: { gap: INSET, marginTop: 'auto' },
   row: { flexDirection: 'row', gap: INSET },
   half: { flex: 1 },
   main: { minHeight: 100 },

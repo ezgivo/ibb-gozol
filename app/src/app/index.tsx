@@ -1,7 +1,7 @@
 import { CameraView } from 'expo-camera';
 import { Redirect, router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AppState, PanResponder, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { AppState, PanResponder, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BigButton } from '../components/BigButton';
@@ -119,7 +119,11 @@ export default function Index() {
         ) : null}
       </View>
 
-      <View style={styles.buttons}>
+      {/* Scrolls only when large text does not fit. */}
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={[styles.buttons, { paddingBottom: Math.max(insets.bottom, INSET) }]}
+      >
         <BigButton
           ref={helpRef}
           title="YARDIM İSTE"
@@ -153,7 +157,7 @@ export default function Index() {
           onPress={() => router.push('/kesfet')}
           style={styles.explore}
         />
-      </View>
+      </ScrollView>
     </View>
   );
 }
@@ -174,7 +178,8 @@ const styles = StyleSheet.create({
   },
   notice: { color: colors.white, fontFamily: fonts.semiBold, fontSize: 19, textAlign: 'center' },
   settings: { minHeight: 64, padding: 8 },
-  buttons: { flex: 1, padding: INSET, gap: INSET },
-  button: { flex: 1 },
+  scroll: { flex: 1 },
+  buttons: { flexGrow: 1, padding: INSET, gap: INSET },
+  button: { flexGrow: 1, minHeight: 150 },
   explore: { minHeight: 110 },
 });

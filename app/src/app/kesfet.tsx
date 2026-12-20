@@ -11,19 +11,19 @@ import { BUTTON_RADIUS, colors, INSET, type ButtonVariant } from '../theme';
 
 type Entry = {
   title: string;
-  /** Visible under the title and read as the hint. */
-  subtitle: string;
+  /** Read by VoiceOver only. */
+  hint: string;
   variant: ButtonVariant;
   /** Set when the feature works; an entry without it is hidden. */
   href?: Href;
 };
 
 const ENTRIES: Entry[] = [
-  { title: 'İETT Canlı', subtitle: 'Yakındaki durağa kaç dakikada otobüs gelir', variant: 'yellow', href: '/iett' },
-  { title: 'Neredeyim?', subtitle: 'Sokak, mahalle, en yakın durak', variant: 'white', href: '/nerede' },
-  { title: 'Şikayetlerim', subtitle: 'Gönderdiğin şikayetlerin durumu', variant: 'white', href: '/sikayetlerim' },
-  { title: 'Engelsiz rotalar', subtitle: 'Yakındaki örnek rotalar, Google Maps ile', variant: 'blue', href: '/rotalar?tur=engelsiz' },
-  { title: 'Betimlemeli Şehir Turları', subtitle: 'Beyazıt, Sultanahmet, Galata, Üsküdar, Kadıköy', variant: 'blue', href: '/rotalar?tur=gezi' },
+  { title: 'İETT Canlı', hint: 'Yakındaki durağa kaç dakikada otobüs gelir', variant: 'yellow', href: '/iett' },
+  { title: 'Neredeyim?', hint: 'Sokak, mahalle, en yakın durak', variant: 'white', href: '/nerede' },
+  { title: 'Şikayetlerim', hint: 'Gönderdiğin şikayetlerin durumu', variant: 'white', href: '/sikayetlerim' },
+  { title: 'Engelsiz rotalar', hint: 'Yakındaki örnek rotalar, Google Maps ile', variant: 'blue', href: '/rotalar?tur=engelsiz' },
+  { title: 'Betimlemeli Şehir Turları', hint: 'Beyazıt, Sultanahmet, Galata, Üsküdar, Kadıköy', variant: 'blue', href: '/rotalar?tur=gezi' },
 ];
 
 export default function Kesfet() {
@@ -37,15 +37,14 @@ export default function Kesfet() {
   return (
     <View style={[styles.screen, { paddingTop: insets.top + 8 }]} onAccessibilityEscape={goBack}>
       <ScreenHeader title="Keşfet" backHint="Ana ekrana döner." onBack={goBack} />
-      <ScrollView contentContainerStyle={styles.entries}>
-        {entries.map(({ title, subtitle, variant, href }, index) => (
+      <ScrollView contentContainerStyle={[styles.entries, { paddingBottom: Math.max(insets.bottom, INSET) }]}>
+        {entries.map(({ title, hint, variant, href }, index) => (
           <BigButton
             key={title}
             ref={index === 0 ? firstRef : undefined}
             title={title}
-            subtitle={subtitle}
             accessibilityLabel={title}
-            accessibilityHint={subtitle}
+            accessibilityHint={hint}
             variant={variant}
             titleSize={index === 0 ? 34 : 28}
             radii={{ top: 28, bottom: index === entries.length - 1 ? BUTTON_RADIUS : 28 }}
@@ -60,7 +59,7 @@ export default function Kesfet() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background, paddingHorizontal: INSET, gap: INSET },
-  entries: { gap: INSET, paddingBottom: INSET },
+  entries: { gap: INSET },
   first: { minHeight: 170 },
   entry: { minHeight: 120 },
 });
